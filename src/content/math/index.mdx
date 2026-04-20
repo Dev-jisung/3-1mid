@@ -1,0 +1,54 @@
+import { Cards } from "nextra/components";
+import {
+  SigmaIcon,
+  DivideIcon,
+  TrendingUpIcon,
+  PieChartIcon,
+  PercentIcon,
+} from "lucide-react";
+
+# 📐 Computer Science Mathematics Roadmap
+
+컴퓨터 과학의 핵심 원리를 이해하고, 심화 전공(AI, 그래픽스, 보안)으로 나아가기 위한 필수 수학 로드맵입니다.
+
+<Cards>
+  <Cards.Card
+    icon={<SigmaIcon />}
+    title="1. Discrete Mathematics (이산수학)"
+    href="/contents/cs/math/discrete"
+    children="컴퓨터 과학의 기초. 논리, 집합, 그래프 이론 등 알고리즘 설계의 근간이 됩니다."
+  />
+  <Cards.Card
+    icon={<DivideIcon />}
+    title="2. Linear Algebra (선형대수학)"
+    href="/contents/cs/math/linear-algebra"
+    children="데이터를 행렬로 다루는 법. 머신러닝, 3D 그래픽스, 게임 엔진의 필수 언어입니다."
+  />
+  <Cards.Card
+    icon={<TrendingUpIcon />}
+    title="3. Calculus (미적분학)"
+    href="/contents/cs/math/calculus"
+    children="함수의 변화율을 다룹니다. 인공지능의 오차 역전파 및 최적화 알고리즘에 사용됩니다."
+  />
+  <Cards.Card
+    icon={<PieChartIcon />}
+    title="4. Probability & Statistics (확률과 통계)"
+    href="/contents/cs/math/probability"
+    children="불확실성을 수치화합니다. 데이터 분석과 딥러닝 모델의 추론 과정을 이해하는 핵심입니다."
+  />
+  <Cards.Card
+    icon={<PercentIcon />}
+    title="5. Number Theory (정수론)"
+    href="/contents/cs/math/number-theory"
+    children="정수의 성질을 연구합니다. 현대 암호학(RSA)과 정보 보안 시스템의 기초가 됩니다."
+  />
+</Cards>
+
+---
+
+## 📈 추천 학습 가이드
+
+1. **Step 1: 이산수학** - 2학년~3학년 초반 필수. 모든 알고리즘 문제 풀이의 기초입니다.
+2. **Step 2: 선형대수학** - 머신러닝 수업을 듣기 전에 반드시 먼저 혹은 병행해서 공부해야 합니다.
+3. **Step 3: 미적분학** - 딥러닝의 경사하강법(Gradient Descent) 원리를 이해하기 위해 필요합니다.
+4. **Step 4: 확률과 통계** - 머신러닝의 베이지안 분류나 딥러닝의 확률 분포 모델링을 위해 마지막에 완성합니다.

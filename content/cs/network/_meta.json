@@ -1,0 +1,6 @@
+{
+  "0-fundamentals": "물리 계층(Physical Layer)",
+  "1-datalink-layer": "데이터 링크 계층(Data Link Layer)",
+  "2-network-layer": "네트워크 계층(Network Layer)",
+  "3-transport-layer": "전송 계층(Transport Layer)"
+}

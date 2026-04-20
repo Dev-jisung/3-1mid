@@ -1,0 +1,75 @@
+# 🐼 판다스(Pandas) 개요 및 데이터 구조
+
+import { Callout } from "nextra/components";
+
+판다스(Pandas)는 테이블(표) 형태의 데이터를 다루는 데 특화된 파이썬 라이브러리입니다.
+
+## 1. 데이터프레임 생성하기: `pd.DataFrame()`
+
+파이썬의 딕셔너리(Dictionary)나 2차원 리스트 등의 데이터를 엑셀과 같은 2차원 표 형태(데이터프레임)로 변환해 주는 가장 기본적인 함수입니다.
+
+```python copy
+import pandas as pd
+
+# 딕셔너리 형태로 입력 데이터 생성
+data = {
+    'name': ['Alice', 'Bob', 'Charlie'],
+    'age': [25, 30, 35],
+    'job': ['Developer', 'Designer', 'Manager']
+}
+
+# 데이터프레임으로 변환
+df = pd.DataFrame(data)
+print(df)
+```
+
+**[실행 결과]**
+| | name | age | job |
+| :--- | :--- | :--- | :--- |
+| **0** | Alice | 25 | Developer |
+| **1** | Bob | 30 | Designer |
+| **2** | Charlie | 35 | Manager |
+
+## 2. 데이터 크기 확인: `df.shape`
+
+데이터프레임이 총 몇 개의 행(Row)과 열(Column)로 이루어져 있는지 `(행, 열)` 형태의 튜플로 반환하는 속성입니다. 함수가 아니므로 괄호 `()`를 붙이지 않습니다.
+
+```python copy
+print(df.shape)
+```
+
+**[실행 결과]**
+
+> `(3, 3)`
+
+## 3. 데이터 타입 확인: `df.dtypes`
+
+각 열(Column)에 들어있는 데이터의 자료형(정수 `int`, 실수 `float`, 문자열 `object` 등)을 확인합니다.
+
+```python copy
+print(df.dtypes)
+```
+
+**[실행 결과]**
+| 컬럼명 | 데이터 타입 |
+| :--- | :--- |
+| name | object |
+| age | int64 |
+| job | object |
+
+## 4. 기초 통계량 요약: `df.describe()`
+
+데이터프레임 내의 **수치형 데이터(숫자)** 열에 대해 개수, 평균, 표준편차, 최솟값, 최댓값 등의 기초 통계량을 한 번에 요약해서 표 형태로 반환하는 함수입니다.
+
+```python copy
+print(df.describe())
+```
+
+**[실행 결과]**
+| | age |
+| :--- | :--- |
+| **count** (개수) | 3.0 |
+| **mean** (평균) | 30.0 |
+| **std** (표준편차)| 5.0 |
+| **min** (최솟값) | 25.0 |
+| **max** (최댓값) | 35.0 |

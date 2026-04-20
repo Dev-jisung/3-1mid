@@ -1,0 +1,180 @@
+---
+title: "IPC 2편: 메시지 전달 (Message Passing) 및 파이프"
+description: "동기화 문제를 해결하기 위해 OS가 중재하는 메시지 전달 모델의 원리와, 유닉스의 철학이 담긴 파이프(Pipe) 메커니즘을 학습합니다."
+---
+
+import { Callout, Cards, Tabs, Steps } from "nextra/components";
+import { Mail, ArrowRightLeft, ShieldCheck, Container } from "lucide-react";
+
+## 1. 메시지 전달 (Message Passing) 모델의 본질
+
+앞서 살펴본 [공유 메모리(Shared Memory)](/cs/os/process/ipc-shared-memory) 방식은 통신 속도가 매우 빠르지만, 여러 프로세스가 동시에 메모리에 접근할 때 발생하는 충돌(Race Condition)을 프로그래머가 직접 방어해야 하는 치명적인 단점이 있었다.
+
+**메시지 전달(Message Passing)** 모델은 이 책임을 운영체제(OS)에게 위임한다. 프로세스들은 어떠한 주소 공간도 공유하지 않으며, 오직 커널이 제공하는 시스템 콜(`send`, `receive`)을 통해서만 메시지를 주고받는다.
+
+<div className="flex gap-4 items-center mb-6 break-keep leading-relaxed bg-neutral-100 dark:bg-neutral-800 p-4 rounded-lg">
+  <div className="animate-bounce">
+    <Mail className="w-8 h-8 text-amber-500" />
+  </div>
+  <div>
+    <strong>[직관적 비유] 우체국 등기 우편 시스템</strong>
+    <br />
+    공유 메모리가 '복도의 공용 화이트보드'라면, 메시지 전달은{" "}
+    <strong>'우체국(OS)을 통한 등기 우편'</strong>과 같습니다. 상대방의 메모리에
+    직접 접근하는 것은 금지되며, 오직 규격화된 편지봉투에 데이터를 담아 OS에게
+    접수해야 합니다. 배달 과정(Context Switch)에서 시간이 조금 더 소요되지만,
+    우체국이 순서대로 꼼꼼히 배달해 주므로 편지 내용이 섞일 위험(동기화 문제)이
+    없습니다.
+  </div>
+</div>
+
+---
+
+## 2. 통신 링크(Communication Link)의 논리적 구현
+
+메시지 전달 모델이 성립하려면 통신하려는 두 프로세스 사이에 논리적인 통신 링크가 설정되어야 한다. 이 링크를 구현하는 방식은 크게 **직접 통신(Direct Communication)**과 **간접 통신(Indirect Communication)**으로 나뉜다.
+
+```mermaid
+graph TD
+    subgraph Direct [직접 통신: 수신자 명시]
+        P1[Process P] -->|send(Q, message)| OS1[OS Kernel]
+        OS1 -->|receive(P, message)| P2[Process Q]
+    end
+
+    subgraph Indirect [간접 통신: 우체통 사용]
+        PA[Process A] -->|send(Mailbox_X, msg)| MB[(Mailbox X)]
+        MB -->|receive(Mailbox_X, msg)| PB[Process B]
+        MB -->|receive(Mailbox_X, msg)| PC[Process C]
+    end
+```
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <ArrowRightLeft className="w-5 h-5" />
+      </div>
+      <strong className="text-lg text-neutral-900 dark:text-neutral-100">직접 통신 (Direct)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      - 메시지를 보낼 때 <strong>수신자의 PID를 명확히 지정</strong>해야 한다. <code>send(P, message)</code><br/>
+      - 링크는 정확히 두 프로세스 사이에만 자동으로 구축된다.<br/>
+      - 단점: 수신 프로세스의 PID가 바뀌거나 종료되면 링크가 깨지는 하드코딩(Hard-coding) 문제가 발생한다.
+    </div>
+  </div>
+
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <Container className="w-5 h-5" />
+      </div>
+      <strong className="text-lg text-neutral-900 dark:text-neutral-100">간접 통신 (Indirect)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      - <strong>메일박스(Mailbox) 또는 포트(Port)</strong>라고 불리는 매개체를 통해 메시지를 송수신한다. <code>send(Mailbox_A, message)</code><br/>
+      - 여러 프로세스가 하나의 메일박스를 공유할 수 있어 다중 캐스트가 가능하다.<br/>
+      - 클라이언트-서버 구조(예: 80번 포트)의 근간이 되는 모델이다.
+    </div>
+  </div>
+</div>
+
+---
+
+## 3. 동기화 (Synchronization) 전략
+
+메시지 전달의 가장 큰 특징은 **OS가 동기화를 알아서 처리해 준다**는 점이다. 이 때 `send`와 `receive` 연산이 프로세스의 실행 흐름을 멈출 것인지(Blocking) 계속 진행할 것인지(Non-blocking)에 따라 동기화 전략이 나뉜다.
+
+<Tabs items={["Blocking (동기적)", "Non-blocking (비동기적)"]}>
+  <Tabs.Tab>
+    <strong>Blocking (Synchronous) 연산</strong>
+    <br />- <strong>Blocking Send:</strong> 수신자(또는 메일박스)가 메시지를
+    완전히 받을 때까지 송신 프로세스는 대기(Wait) 상태에 빠진다.
+    <br />- <strong>Blocking Receive:</strong> 우체통에 읽을 메시지가 도착할
+    때까지 수신 프로세스는 멈춰서 기다린다.
+    <br />- 두 프로세스 간의 실행 타이밍이 완벽하게 일치하게 되며, 이를{" "}
+    <strong>랑데부(Rendezvous)</strong>라고 부른다.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    <strong>Non-blocking (Asynchronous) 연산</strong>
+    <br />- <strong>Non-blocking Send:</strong> 송신자는 우체국(OS 커널 큐)에
+    메시지를 던져놓고 곧바로 자신의 다음 코드를 마저 실행한다.
+    <br />- <strong>Non-blocking Receive:</strong> 우체통을 열어보고 메시지가
+    있으면 가져오고, 없으면 Null(또는 에러코드)을 반환받은 뒤 자기 할 일을
+    계속한다.
+    <br />- 실시간 게임 서버나 Node.js의 이벤트 루프처럼 대기 시간 없이 최대의
+    성능을 뽑아내야 할 때 주로 사용된다.
+  </Tabs.Tab>
+</Tabs>
+
+<Callout type="info" emoji="💡">
+  <strong>[전공 면접 대비] 메시지 전달 큐의 용량 (Buffering)</strong>
+  <br />
+  OS가 통신 링크 내부에 유지하는 큐(Queue)의 크기(Capacity)에 따라 전이 동작이
+  달라집니다. <strong>Zero Capacity(무용량)</strong> 큐에서는 버퍼가 없으므로
+  송신자는 무조건 대기해야 합니다(Rendezvous).{" "}
+  <strong>Bounded Capacity(유한 용량)</strong> 큐에서는 큐가 꽉 차면 대기하고,
+  여유가 있으면 대기 없이 보냅니다.{" "}
+  <strong>Unbounded Capacity(무한 용량)</strong> 큐에서는 송신자가 절대
+  차단(Block)되지 않습니다.
+</Callout>
+
+---
+
+## 4. 실전 IPC 구현체: 파이프 (Pipe)
+
+유닉스(Unix) 계열 시스템에서 가장 오래되고 널리 쓰이는 메시지 전달 기반의 IPC 메커니즘이 바로 **파이프(Pipe)**이다. 리눅스 터미널에서 자주 쓰는 `ls | grep "txt"` 명령어의 `|` 기호가 바로 익명 파이프(Anonymous Pipe)이다.
+
+### 익명 파이프 (Anonymous Pipe)
+
+- 단방향(Half-duplex) 통신만 가능하다. 즉, 한쪽은 쓰기(Write)만, 다른 한쪽은 읽기(Read)만 가능하다. 양방향 통신을 원하면 파이프를 2개 만들어야 한다.
+- 파이프는 부모 프로세스가 생성하고 `fork()`를 통해 자식에게 상속되므로, **반드시 부모-자식 관계인 프로세스 사이에서만 사용**할 수 있다.
+
+### C 코드로 보는 파이프 동작 원리
+
+다음은 부모가 보낸 메시지를 자식이 파이프를 통해 읽어 출력하는 예제이다.
+
+```c filename="pipe_example.c" {8, 15, 20}
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+int main() {
+    int fd[2];
+    char buffer[100];
+
+    // 1. 파이프 생성 (fd[0]: 읽기용 포트, fd[1]: 쓰기용 포트)
+    if (pipe(fd) == -1) return 1;
+
+    pid_t pid = fork(); // 2. 프로세스 복제
+
+    if (pid == 0) { // 자식 프로세스 (수신자)
+        close(fd[1]); // 자식은 쓰기 포트를 닫음
+        read(fd[0], buffer, 100); // 파이프에서 데이터 읽기 (Blocking)
+        printf("자식이 받은 메시지: %s\n", buffer);
+        close(fd[0]);
+    } else { // 부모 프로세스 (송신자)
+        close(fd[0]); // 부모는 읽기 포트를 닫음
+        char *msg = "Hello from Parent!";
+        write(fd[1], msg, strlen(msg) + 1); // 파이프에 데이터 쓰기
+        close(fd[1]);
+    }
+    return 0;
+}
+```
+
+<Callout type="warning" emoji="⚠️">
+  <strong>[현업 꿀팁] Name Pipe (FIFO)</strong>
+  <br />
+  익명 파이프는 "부모-자식 간에만 쓸 수 있다"는 한계가 있습니다. 전혀 남남인 두
+  프로세스가 파이프 통신을 하려면{" "}
+  <strong>네임드 파이프(Named Pipe, 또는 FIFO)</strong>를 사용해야 합니다. 이는
+  파일 시스템 내에 실제 파일(예: `/tmp/my_pipe`) 형태로 존재하여, 권한만 있다면
+  어떤 프로세스든 이 파일을 열어 통신할 수 있습니다.
+</Callout>
+
+---
+
+### 🔗 연관된 개념 (See Also)
+
+- [프로세스 생성과 종료](/cs/os/process/operations) : `fork()` 시스템 콜을 통해 부모와 자식이 파이프를 공유하는 근본적인 메커니즘을 복습합니다.
+- **[소켓과 네트워크 IPC - 준비 중]** : 하나의 컴퓨터 내부를 넘어, 서로 다른 네트워크 상의 컴퓨터에 있는 프로세스 간의 통신(Socket) 메커니즘을 배웁니다.

@@ -1,0 +1,319 @@
+---
+title: 파이썬 - 판다스(Pandas) 데이터프레임 심화 및 전처리
+description: DataFrame의 생성 원리와 다중 인덱싱, 불리언 필터링, 결측치 처리 및 GroupBy를 활용한 데이터 집계 기법을 학습합니다.
+---
+
+import { Callout, Tabs, Steps } from "nextra/components";
+
+<div className="break-keep leading-relaxed">
+  데이터 사이언스 실무의 80%는 데이터를 원하는 형태로 자르고, 붙이고, 결측치를
+  메우는 전처리(Preprocessing) 과정이다.
+  <br />본 문서는 판다스 <code>DataFrame</code>의 메모리 구조를 기반으로 다중
+  컬럼 인덱싱, 조건부 필터링, 그리고 SQL의 핵심인 그룹화(GroupBy) 메커니즘을
+  공학적으로 깊이 있게 탐구한다.
+</div>
+
+## 1. DataFrame 생성과 메타데이터 제어
+
+<div className="break-keep leading-relaxed">
+  데이터프레임을 생성할 때 딕셔너리를 던져주는 방식 외에도, 2차원 리스트(또는
+  넘파이 배열)를 넣고 <strong>행 이름(index)</strong>과{" "}
+  <strong>열 이름(columns)</strong>을 명시적으로 지정할 수 있다.
+</div>
+
+```python filename="create_df.py"
+import pandas as pd
+import numpy as np
+
+# 3x2 형태의 난수 배열 생성
+data_array = np.random.rand(3, 2)
+
+# index와 columns 파라미터를 사용한 구조적 생성
+df = pd.DataFrame(
+    data=data_array,
+    index=['row1', 'row2', 'row3'],
+    columns=['Var_1', 'Var_2']
+)
+```
+
+---
+
+## 2. 데이터 추출과 인덱싱 (Indexing & Slicing)
+
+### 2.1. 다중 컬럼 인덱싱의 마법: `[[]]`
+
+<div className="break-keep leading-relaxed">
+  컬럼을 추출할 때 대괄호를 한 번 쓰느냐 두 번 쓰느냐는 반환되는{" "}
+  <strong>자료형(Data Type)</strong>을 결정짓는 매우 중요한 차이다.
+</div>
+
+<div className="flex flex-col md:flex-row gap-4 my-4">
+  <div className="flex-1 bg-white border border-blue-200 rounded-lg p-4 shadow-sm">
+    <div className="font-mono font-bold text-blue-700 bg-blue-50 p-2 rounded mb-3 text-center">
+      df["Var_1"]
+    </div>
+    <ul className="text-sm text-gray-700 list-disc pl-5">
+      <li>
+        <strong>Series (1차원)</strong> 형태로 반환된다.
+      </li>
+      <li>단일 컬럼만 추출할 때 사용한다.</li>
+    </ul>
+  </div>
+  <div className="flex-1 bg-white border border-red-200 rounded-lg p-4 shadow-sm">
+    <div className="font-mono font-bold text-red-700 bg-red-50 p-2 rounded mb-3 text-center">
+      df[["Var_1", "Var_2"]]
+    </div>
+    <ul className="text-sm text-gray-700 list-disc pl-5">
+      <li>
+        <strong>DataFrame (2차원)</strong> 형태로 반환된다.
+      </li>
+      <li>여러 개의 컬럼을 리스트로 묶어서 전달하므로 다중 추출이 가능하다.</li>
+      <li>
+        단일 컬럼이라도 <code>df[["Var_1"]]</code> 형태로 쓰면 2차원 형태를
+        유지한다.
+      </li>
+    </ul>
+  </div>
+</div>
+
+### 2.2. `loc`의 2차원 슬라이싱
+
+<div className="break-keep leading-relaxed">
+  <code>loc</code>은 Label(이름) 기반 인덱서이다. 인자를 하나만 넣으면{" "}
+  <strong>행(Row)</strong>을 가져오지만, 콤마(<code>,</code>)를 기준으로 두 개를
+  넣으면{" "}
+  <strong>
+    <code>[행 범위, 열 범위]</code>
+  </strong>
+  를 동시에 제어할 수 있다.
+</div>
+
+<div className="overflow-x-auto my-4 border rounded-lg shadow-sm">
+  <table className="w-full text-sm text-left">
+    <thead className="bg-gray-800 text-white">
+      <tr>
+        <th className="p-3 border-r font-mono">코드</th>
+        <th className="p-3">동작 원리</th>
+      </tr>
+    </thead>
+    <tbody className="bg-white">
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          df.loc['row1']
+        </td>
+        <td className="p-3 text-gray-700">
+          <code>row1</code>이라는 이름을 가진 <strong>단일 행(Row)</strong>의
+          모든 데이터를 Series로 반환.
+        </td>
+      </tr>
+      <tr>
+        <td className="p-3 border-r font-mono font-bold text-red-600">
+          df.loc['row1':'row3', ['Var_1', 'Var_2']]
+        </td>
+        <td className="p-3 text-gray-700">
+          행은 <code>row1</code>부터 <code>row3</code>까지 자르고, 열은{" "}
+          <code>Var_1</code>, <code>Var_2</code>만 추출. (주의: loc은 끝
+          범위까지 <strong>포함</strong>하여 추출함)
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 3. 조건부 필터링과 논리 연산자 (Filtering)
+
+<div className="break-keep leading-relaxed">
+  데이터프레임 내부의 값을 검사하여 조건에 맞는 행만 남기는 작업을 불리언
+  인덱싱(Boolean Indexing)이라고 한다.
+</div>
+
+<Steps>
+### 논리 연산자의 비밀: `&`, `|`, `~`
+<div className="break-keep leading-relaxed">
+  파이썬의 기본 예약어인 <code>and</code>, <code>or</code>, <code>not</code>은 단일 진릿값(True/False)만 평가한다. 하지만 판다스는 수만 개의 데이터를 한 번에 처리하는 <strong>벡터 연산</strong>을 해야 하므로 반드시 비트 연산자를 사용하고, 각 조건을 괄호 <code>()</code>로 묶어주어야 한다.
+</div>
+```python filename="filtering.py"
+# 오류 발생: df[(df['Age'] > 20) and (df['Age'] < 30)] 
+# 정상 동작 (AND):
+result = df[(df['Age'] > 20) & (df['Age'] < 30)]
+
+# OR 연산 (|) 과 NOT 연산 (~)
+
+adult_or_child = df[(df['Age'] >= 20) | (df['Age'] <= 7)]
+not_seoul = df[~(df['City'] == 'Seoul')]
+
+````
+
+### 여러 값을 동시에 찾을 때: `.isin()`
+<div className="break-keep leading-relaxed">
+  "서울이거나 부산이거나 대구인 사람"을 찾을 때 <code>|</code> 연산자를 여러 번 쓰면 코드가 지저분해진다. 이때 리스트를 인자로 받는 <code>isin()</code> 함수를 사용하면 SQL의 <code>IN (...)</code> 쿼리와 동일하게 작동한다.
+</div>
+```python
+target_cities = ['Seoul', 'Busan', 'Daegu']
+filtered_df = df[df['City'].isin(target_cities)]
+````
+
+</Steps>
+
+---
+
+## 4. 인덱스 제어 및 삭제 (Index & Drop)
+
+<div className="break-keep leading-relaxed">
+  전처리를 하다 보면 행이 삭제되어 인덱스가 이빨 빠진 것처럼 듬성듬성해진다.
+  이를 정리하거나 필요 없는 열을 제거하는 함수들이다.
+</div>
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <div className="border border-gray-300 bg-white rounded-lg p-5">
+    <div className="font-bold text-gray-800 text-lg mb-2">📌 인덱스 제어</div>
+    <ul className="list-disc pl-5 text-gray-700 text-sm space-y-2">
+      <li><strong><code>reset_index(drop=True)</code>:</strong> 엉망이 된 기존 인덱스를 버리고 0, 1, 2... 순서로 새롭게 초기화한다. 머신러닝 모델에 넣기 전 필수 작업이다.</li>
+      <li><strong><code>set_index('컬럼명')</code>:</strong> 특정 컬럼의 데이터를 아예 행 이름(Index)으로 격상시킨다. (예: 학번 컬럼을 인덱스로 세팅)</li>
+    </ul>
+  </div>
+  
+  <div className="border border-red-300 bg-red-50 rounded-lg p-5">
+    <div className="font-bold text-red-800 text-lg mb-2">🗑️ drop()과 axis의 방향</div>
+    <div className="text-sm text-gray-700 mb-2">삭제할 때는 반드시 축(axis)을 명시해야 한다.</div>
+    <ul className="list-disc pl-5 text-gray-700 text-sm space-y-2 font-mono">
+      <li>df.drop(0, axis=0) <br/><span className="text-gray-500 font-sans">-> 0번 '행(Row)'을 삭제</span></li>
+      <li>df.drop('Var_1', axis=1) <br/><span className="text-gray-500 font-sans">-> 'Var_1' '열(Column)'을 삭제</span></li>
+    </ul>
+  </div>
+</div>
+
+---
+
+## 5. 데이터 탐색 함수 그룹 (Exploration)
+
+<div className="break-keep leading-relaxed">
+  카테고리형 데이터(예: 성별, 혈액형, 지역)의 분포를 파악할 때 사용하는 필수
+  함수들이다.
+</div>
+
+<div className="overflow-x-auto border rounded-lg my-4">
+  <table className="w-full text-sm text-left">
+    <thead className="bg-blue-800 text-white">
+      <tr>
+        <th className="p-3 border-r">함수명</th>
+        <th className="p-3">실무 활용법 및 반환값</th>
+      </tr>
+    </thead>
+    <tbody className="bg-white">
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-700">
+          unique()
+        </td>
+        <td className="p-3 text-gray-700">
+          해당 컬럼에 <strong>어떤 종류의 값들이 있는지 중복을 제거</strong>하고
+          배열로 반환한다. (예: <code>['A', 'B', 'O', 'AB']</code>)
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-700">
+          nunique()
+        </td>
+        <td className="p-3 text-gray-700">
+          고유값의 <strong>종류 개수(Number of Unique)</strong>를 정수로
+          반환한다. (예: <code>4</code>)
+        </td>
+      </tr>
+      <tr>
+        <td className="p-3 border-r font-mono font-bold text-blue-700">
+          value_counts()
+        </td>
+        <td className="p-3 text-gray-700">
+          각 고유값이 <strong>몇 번씩 등장했는지 빈도수</strong>를 내림차순으로
+          정리하여 Series로 반환한다. 데이터의 불균형(Imbalance)을 체크할 때
+          가장 먼저 실행하는 함수이다.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 6. 결측치(NaN) 처리 기법 (Missing Values)
+
+<div className="break-keep leading-relaxed">
+  현실의 데이터는 비어있는 공간(NaN: Not a Number)이 존재한다. 머신러닝
+  알고리즘은 결측치를 연산할 수 없으므로 반드시 처리해야 한다.
+</div>
+
+<Tabs items={['결측치 제거 (Dropna)', '결측치 채우기 (Fillna)']}>
+<Tabs.Tab>
+<div className="break-keep leading-relaxed mt-4">
+  <strong><code>df.dropna()</code></strong><br />
+  결측치가 하나라도 포함된 <strong>행(Row)을 아예 삭제</strong>해 버린다. 데이터가 충분히 많고, 결측치가 극소수일 때 가장 깔끔한 방법이다. 컬럼 전체를 지우고 싶다면 <code>axis=1</code>을 추가한다.
+</div>
+</Tabs.Tab>
+
+<Tabs.Tab>
+<div className="break-keep leading-relaxed mt-4">
+  <strong><code>df.fillna(채울값)</code></strong><br />
+  데이터 손실을 막기 위해 <strong>빈칸을 특정 값으로 대체</strong>한다. 실무에서는 보통 해당 컬럼의 평균값(Mean)이나 최빈값(Mode)으로 메꾸며, 시계열 데이터의 경우 바로 앞의 데이터로 메꾸는 <code>method='ffill'</code> (Forward Fill) 기법을 자주 사용한다.
+</div>
+</Tabs.Tab>
+</Tabs>
+
+---
+
+## 7. 데이터 집계와 그룹화 (Aggregation & GroupBy)
+
+<div className="break-keep leading-relaxed">
+  데이터프레임 전체의 합계를 구하는 <code>sum()</code>이나 평균을 구하는{" "}
+  <code>mean()</code>과 같은 집계(Aggregation) 함수는 <code>axis</code>에 따라
+  방향이 달라진다. 하지만 더 복잡한 분석을 위해서는{" "}
+  <strong>
+    특정 카테고리별로 묶어서 연산하는 <code>groupby()</code>
+  </strong>
+  가 필수적이다.
+</div>
+
+<Callout type="info" emoji="🧠">
+  <strong>[핵심 개념] GroupBy의 분할-적용-결합 (Split-Apply-Combine)</strong>
+  <br />
+  <code>groupby()</code>는 내부적으로 데이터를 조건에 맞게 자르고(Split), 각
+  조각마다 평균/합계 함수를 적용(Apply)한 뒤, 그 결과를 다시 하나의 표로
+  뭉쳐서(Combine) 반환하는 메커니즘을 가집니다. SQL의 <code>GROUP BY</code>{" "}
+  구문과 완벽하게 동일합니다.
+</Callout>
+
+```python filename="groupby_agg.py"
+# 1. '부서' 컬럼을 기준으로 그룹을 묶고, 각 그룹의 '연봉' 평균 구하기
+avg_salary = df.groupby('부서')['연봉'].mean()
+
+# 2. agg() 함수를 활용한 다중 집계 연산
+# '부서'별로 묶은 뒤, '연봉'의 평균과 최댓값을 동시에 계산하여 데이터프레임으로 반환
+multi_agg = df.groupby('부서').agg({
+    '연봉': ['mean', 'max'],
+    '나이': 'mean'
+})
+```
+
+### 🔗 연관된 개념 (See Also)
+
+<div className="break-keep leading-relaxed mt-4">
+  <ul>
+    <li>
+      <a
+        href="/machine-learning/week-02/numpy-core"
+        className="text-blue-500 hover:underline"
+      >
+        넘파이(NumPy)의 axis 개념과 브로드캐스팅 완벽 분석
+      </a>
+    </li>
+    <li>
+      <a
+        href="/cs/database/sql-groupby"
+        className="text-blue-500 hover:underline"
+      >
+        데이터베이스: SQL의 GROUP BY와 HAVING 절 원리
+      </a>
+    </li>
+  </ul>
+</div>

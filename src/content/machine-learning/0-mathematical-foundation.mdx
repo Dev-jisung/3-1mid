@@ -1,0 +1,111 @@
+---
+title: 머신러닝의 수학적 기초 (Mathematical Foundation)
+description: 선형대수, 다변수 미적분, 확률론 등 머신러닝 알고리즘의 내부를 설계하고 최적화하는 수리적 엔진과 수학적 논리에 대해 깊이 있게 탐구합니다.
+---
+
+import { Callout, Steps, Tabs } from 'nextra/components'
+import SVDVisualization from '@/src/components/visualization/ml/SVDVisualization'
+
+# 머신러닝의 수학적 기초
+
+현대의 머신러닝(Machine Learning)과 딥러닝(Deep Learning)은 방대한 데이터를 고차원 벡터 공간에서 변환하고, 그 과정에서 발생하는 오차를 최소화하는 정교한 **수리적 최적화(Mathematical Optimization)** 과정입니다. 
+
+라이브러리의 단순한 API 호출 너머에 존재하는 진정한 '학습(Learning)'의 메커니즘을 이해하기 위해서는 모델을 지탱하는 선형대수, 미적분, 확률론적 근간을 알아야 합니다. 이 장에서는 데이터의 구조를 분해하는 차원 축소부터 최적점 수렴을 위한 기울기 계산, 불확실성을 다루는 베이지안 추론까지 머신러닝의 뼈대를 이루는 핵심 수학을 전공 서적 이상의 깊이로 분석합니다.
+
+---
+
+## 1. 선형대수와 차원 축소 (Linear Algebra & Dimensionality)
+
+데이터는 본질적으로 행렬(Matrix)이며 연산은 선형 변환(Linear Transformation)입니다. 고차원 데이터의 기하학적 특성을 파악하고, 불필요한 노이즈를 제거하기 위해 행렬 분해 기법을 필수로 이해해야 합니다.
+
+### 특이값 분해 (Singular Value Decomposition; SVD)
+
+특이값 분해(SVD)는 임의의 $m \times n$ 행렬 $A$ 를 직교 행렬(Orthogonal Matrix)과 대각 행렬(Diagonal Matrix)의 곱으로 분해하는 선형대수의 가장 아름답고 강력한 정리 중 하나입니다.
+
+$$
+A = U \Sigma V^T
+$$
+
+- $U$ : $m \times m$ 직교 행렬. 열벡터는 $A A^T$ 의 고유벡터(Eigenvectors)이며 왼쪽 특이벡터(Left Singular Vectors)입니다.
+- $V$ : $n \times n$ 직교 행렬. 열벡터는 $A^T A$ 의 고유벡터이며 오른쪽 특이벡터(Right Singular Vectors)입니다.
+- $\Sigma$ : $m \times n$ 직교 대각 행렬. 대각 원소 $\sigma_i$ 가 바로 $A$ 의 특이값(Singular Values)이며, 크기 순으로 내림차순 정렬됩니다.
+
+<Callout type="info">
+**Eckart-Young 미르스키 정리 (Eckart-Young Theorem)** <br/>
+주어진 행렬 $A$ 를 차원이 더 낮은 $k$-rank 행렬 $A_k$ 로 근사(Approximation)할 때, 프로베니우스 노름(Frobenius Norm) $||A - B||_F$ 를 최소화하는 최적의 행렬 $B$ 가 바로 절단된 특이값 분해(Truncated SVD) 행렬 $A_k = U_k \Sigma_k V_k^T$ 와 동일하다는 수학적 증명입니다. 이는 주성분 분석(PCA)의 핵심 수리적 기반이 됩니다.
+</Callout>
+
+### 기하학적 의미 시각화
+
+특이값 분해는 행렬 변환을 "회전($V^T$) $\rightarrow$ 스케일링($\Sigma$) $\rightarrow$ 회전($U$)" 의 과정으로 기하학적으로 해석할 수 있게 합니다. 아래 시각화에서 특이값의 크기가 데이터가 팽창/수축하는 정보량의 크기(분산)를 어떻게 결정하는지 직접 확인해 보세요.
+
+<SVDVisualization />
+
+특이값 1과 2 중 하나의 값을 `0`에 가깝게 줄여보면, 2차원 공간의 타원이 점차 1차원 선분으로 축소됨을 볼 수 있습니다. 이것이 바로 정보 손실을 최소화하면서 데이터의 차원을 줄이는 원리입니다.
+
+---
+
+## 2. 다변수 미적분과 최적화 (Multivariable Calculus & Optimization)
+
+손실 함수 $J(\theta)$ 를 최소화하는 과정은 다차원 곡면에서 가장 깊은 골짜기를 찾아 내려가는 여정입니다. 이 때 모델에게 방향을 알려주는 나침반이 바로 '기울기(Gradient)'입니다.
+
+### 그래디언트(Gradient)와 방향 도함수
+
+어떤 함수 $f: \mathbb{R}^n \rightarrow \mathbb{R}$ 에 대하여, 특정 점 $x$ 에서의 스칼라장 변화를 가장 가파른 방향으로 안내하는 벡터가 그래디언트 $\nabla f(x)$ 입니다. 특정 단위 방향 벡터 $u$ 에 대한 방향 도함수(Directional Derivative)는 수식으로 다음과 같이 정의됩니다.
+
+$$
+D_u f(x) = \nabla f(x) \cdot u = ||\nabla f(x)|| ||u|| \cos \theta
+$$
+
+여기서 각도 $\theta = 0$ 일 때, 즉 방향 벡터 $u$ 가 그래디언트 벡터 $\nabla f(x)$ 와 완벽히 같은 방향을 가리킬 때 방향 도함수는 최대값 $||\nabla f(x)||$ 를 가집니다. 따라서 "함수값이 가장 빠르게 증가하는 방향은 그래디언트 방향"이라는 결론이 도출되며, 그 반대 방향인 $- \nabla f(x)$ 가 오차를 최소화하는 **경사하강법(Gradient Descent)** 의 진행 방향이 됩니다.
+
+### Hessian Matrix와 가볼록성 (Convexity)
+
+손실 함수가 언제나 유일한 글로벌 최적점(Global Minimum)을 갖기 위해서는 함수 공간이 볼록(Convex)해야 합니다. 이 Convexity를 판단하는 수학적 도구가 2차 편미분 행렬인 헤시안(Hessian Matrix) $H$ 입니다.
+
+$$
+H_{ij} = \frac{\partial^2 f}{\partial x_i \partial x_j}
+$$
+
+함수 $f$ 가 최소값을 가지려면 $\nabla f(x) = 0$ 이고, 동시에 헤시안 행렬 $H$ 가 **양의 준정부호(Positive Semi-Definite, PSD)** 여야 합니다. 즉, 모든 0이 아닌 벡터 $v$ 에 대하여 다음 조건이 성립해야 손실 함수 곡률이 모든 방향에서 위로 휘어져 있음(Convex)을 보장합니다.
+
+$$
+v^T H v \ge 0
+$$
+
+딥러닝의 복잡한 비선형 모델들은 대부분 Non-Convex 형태의 비용 공간을 가지므로 극소점(Local Minima)이나 안장점(Saddle Point)에 빠질 위험이 큽니다.
+
+---
+
+## 3. 확률론과 베이지안 통계 (Probability & Bayesian Inference)
+
+데이터의 노이즈와 모델의 불확실성을 다루는 데에는 확률론이 절대적입니다. 머신러닝의 학습 목표를 관측 데이터의 우도(Likelihood)를 극대화하는 통계적 최적화 문제로 치환할 수 있습니다.
+
+### 최대 우도 추정 (Maximum Likelihood Estimation, MLE)
+
+데이터 샘플 $\{x_1, x_2, ..., x_n\}$ 이 독립적이고 동일한 분포(i.i.d)를 따른다고 가정할 때, 이 데이터가 주어졌을 때 파라미터 $\theta$ 의 우도 함수 $L(\theta)$ 는 결합 확률로 표현됩니다. 계산과 미분의 편의를 위해 로그를 취한 **Log-Likelihood** 를 최대화합니다.
+
+$$
+\hat{\theta}_{MLE} = \arg\max_{\theta} L(\theta) = \arg\max_{\theta} \sum_{i=1}^n \log P(x_i | \theta)
+$$
+
+### 최대 사후 확률 (Maximum A Posteriori, MAP)
+
+MLE는 오직 훈련 데이터에 절대적으로 의존하기 때문에 훈련 셋에 과적합(Overfitting)될 위험이 존재합니다. 베이즈 정리(Bayes' Theorem)를 적용하여 사전에 알고 있는 정보(Prior Probability) $P(\theta)$ 를 도입하는 것이 MAP 입니다.
+
+$$
+P(\theta | x) = \frac{P(x | \theta) P(\theta)}{P(x)} \propto P(x | \theta) P(\theta)
+$$
+
+$$
+\hat{\theta}_{MAP} = \arg\max_{\theta} \log P(x | \theta) + \log P(\theta)
+$$
+
+<Callout type="warning">
+**정규화(Regularization) 관점에서의 MAP 해석** <br/>
+파라미터 $\theta$ 에 대한 사전 확률 분포 $P(\theta)$ 를 평균이 0인 라플라스 분포(Laplace Distribution)로 가정하면 L1 규제(Lasso)가 유도되며, 가우시안 분포(Gaussian Distribution)로 가정하면 L2 규제(Ridge) 수식이 수학적으로 완벽하게 도출됩니다. 결국 **오버피팅을 막기 위한 벌점(Penalty) 항목은 베이지안 통계학의 사전 지식(Prior)을 부여하는 행위와 본질적으로 동일**합니다.
+</Callout>
+
+### 마무리
+
+선형대수학은 파라미터가 놓일 **공간과 변환의 뼈대**를 구축하고, 미적분학은 가장 오차가 적은 곳으로 항해할 수 있는 **나침반과 엔진**을 제공하며, 확률론은 파도의 변칙적인 흔들림 속에서도 방향을 잃지 않게 해주는 **나이트 비전과 닻** 역할을 수행합니다. 이어지는 [회귀 분석과 비용 함수](/src/content/machine-learning/1-regression-analysis.mdx) 장에서는 이러한 수학적 기초가 실제 비용 함수 수식으로 어떻게 결합되는지 상세히 증명해 보겠습니다.

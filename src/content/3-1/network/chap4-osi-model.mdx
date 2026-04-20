@@ -1,0 +1,87 @@
+import { Callout, Steps, Tabs } from 'nextra/components'
+import OSIModelVisuals from '@/src/components/visualization/network/OSIModelVisuals'
+
+# 제4과 - OSI 참조 모델 (OSI 7-Layer)
+
+서로 다른 시스템 간의 원활한 통신을 위해 ISO(국제표준화기구)에서 제정한 네트워크 통신 표준 모델입니다.
+
+---
+
+## 1. OSI 7계층 구조 개요
+
+네트워크 통신 과정을 7개의 계층으로 나누어 각 계층의 역할을 정의했습니다. 이를 통해 복잡한 통신 과정을 단계별로 파악하고, 문제 발생 시 어느 계층의 문제인지 쉽게 진단할 수 있습니다.
+
+### 계층별 요약 표
+
+| 계층 | 이름 (Name) | 데이터 단위 (PDU) | 주요 기능 | 대표 장비 |
+| :--- | :--- | :--- | :--- | :--- |
+| **L7** | **응용 (Application)** | Data | 사용자 인터페이스, 서비스 제공 | PC, 서버 |
+| **L6** | **표현 (Presentation)** | Data | 데이터 압축, 암호화, 형식 변환 | - |
+| **L5** | **세션 (Session)** | Data | 통신 세션 유지 및 동기화 | - |
+| **L4** | **전송 (Transport)** | Segment | 프로세스 간 신뢰성 있는 통신 (TCP/UDP) | L4 스위치 |
+| **L3** | **네트워크 (Network)** | Packet | IP 주소 기반 경로 선택 (Routing) | 라우터 |
+| **L2** | **데이터 링크 (Data Link)** | Frame | MAC 주소 기반 인접 장비 통신 | 스위치, 브릿지 |
+| **L1** | **물리 (Physical)** | Bit | 전기적, 기계적 데이터 전송 | 허브, 케이블 |
+
+<OSIModelVisuals mode="stack" />
+
+<Callout type="info">
+  **계층화의 장점**:
+  1. 데이터의 흐름을 한눈에 파악하기 쉽습니다.
+  2. 표준화되어 있으므로 여러 제조사의 장비 간 호환성이 보장됩니다.
+  3. 특정 계층의 변경(예: 케이블 교체)이 다른 계층에 영향을 주지 않습니다.
+</Callout>
+
+---
+
+## 2. 데이터 전송 과정
+
+데이터가 송신 측에서 수신 측으로 전달될 때, 각 계층을 거치며 정보가 추가되거나 제거됩니다.
+
+<Steps>
+### 캡슐화 (Encapsulation)
+송신 측에서 상위 계층의 데이터에 해당 계층의 제어 정보(Header)를 덧붙여 하위 계층으로 보내는 과정입니다.
+- **예**: L3 계층은 L4의 세그먼트에 IP 헤더를 붙여 '패킷'으로 만듭니다.
+
+### 역캡슐화 (Decapsulation)
+수신 측에서 하위 계층으로부터 받은 데이터에서 해당 계층의 헤더를 제거하고 상위 계층으로 올리는 과정입니다.
+- 마지막 응용 계층에 도달하면 순수한 데이터만 남게 됩니다.
+</Steps>
+
+<OSIModelVisuals mode="encapsulation" />
+
+---
+
+## 3. L2 프레임 vs L3 패킷
+
+실무에서 가장 많이 다루는 두 계층의 데이터 구조 차이점을 이해하는 것이 중요합니다.
+
+### 3.1 2계층: 데이터 링크 (Data Link)
+- **핵심 주소**: MAC 주소 (물리적 주소)
+- **특이사항**: 헤더뿐만 아니라 데이터 끝에 오류 검출을 위한 **트레일러(Trailer/FCS)**가 붙습니다.
+
+### 3.2 3계층: 네트워크 (Network)
+- **핵심 주소**: IP 주소 (논리적 주소)
+- **특이사항**: 라우터를 통해 전 세계 어느 곳으로든 데이터를 보낼 수 있는 경로를 결정합니다.
+
+<OSIModelVisuals mode="addressing" />
+
+---
+
+## 4. 와이어샤크(Wireshark)를 통한 계층 확인
+
+실제 네트워크 패킷을 캡처해보면 OSI 모델이 어떻게 적용되어 있는지 확인할 수 있습니다. 다음은 HTTP 웹 페이지를 요청했을 때의 데이터 구조 예시입니다.
+
+```text
+// Wireshark Packet Detail Example
+Frame 1: 54 bytes on wire
+Ethernet II, Src: 00:0a:95:9d:68:16, Dst: 00:0c:29:4f:8b:32 (L2 Header)
+Internet Protocol Version 4, Src: 192.168.0.1, Dst: 142.250.207.46 (L3 Header)
+Transmission Control Protocol, Src Port: 54321, Dst Port: 80 (L4 Header)
+Hypertext Transfer Protocol (L7 Data)
+```
+
+<Callout type="warning">
+  **암기 팁 (All People Seems To Need Data Processing)**:
+  - **A**pplication, **P**resentation, **S**ession, **T**ransport, **N**etwork, **D**ata Link, **P**hysical의 앞 글자를 따서 기억하면 쉽습니다.
+</Callout>

@@ -1,0 +1,28 @@
+import { Callout } from 'nextra/components'
+import SVDVisualization from '@/src/component/visualization/cs/ml/SVDVisualization'
+
+# 선형대수와 차원 축소 (Linear Algebra)
+
+데이터는 본질적으로 행렬(Matrix)이며 연산은 선형 변환(Linear Transformation)입니다. 고차원 데이터의 기하학적 특성을 파악하고, 불필요한 노이즈를 제거하기 위해 행렬 분해 기법을 필수로 이해해야 합니다.
+
+## 1. 특이값 분해 (Singular Value Decomposition; SVD)
+
+특이값 분해(SVD)는 임의의 $m \times n$ 행렬 $A$ 를 직교 행렬(Orthogonal Matrix)과 대각 행렬(Diagonal Matrix)의 곱으로 분해하는 선형대수의 가장 강력한 정리 중 하나입니다.
+
+$$
+A = U \Sigma V^T
+$$
+
+- $U$ : 왼쪽 특이벡터. $A A^T$ 의 고유벡터입니다.
+- $V$ : 오른쪽 특이벡터. $A^T A$ 의 고유벡터입니다.
+- $\Sigma$ : 특이값(Singular Values) 대각 행렬. 데이터의 정보량(분산)을 결정합니다.
+
+<Callout type="info">
+**Eckart-Young 미르스키 정리** <br/>
+주어진 행렬 $A$ 를 차원이 더 낮은 $k$-rank 행렬 $A_k$ 로 근사할 때, 프로베니우스 노름을 최소화하는 최적의 해가 바로 절단된 SVD 행렬 $A_k = U_k \Sigma_k V_k^T$ 임을 증명하는 정리입니다. 이는 주성분 분석(PCA)의 핵심 수리적 기반이 됩니다.
+</Callout>
+
+### 기하학적 의미 시각화
+특이값 분해는 행렬 변환을 "회전 $\rightarrow$ 스케일링 $\rightarrow$ 회전"의 과정으로 해석하게 합니다. 아래 시각화에서 특이값이 데이터의 분산을 어떻게 결정하는지 확인해 보세요.
+
+<SVDVisualization />

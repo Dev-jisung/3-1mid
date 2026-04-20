@@ -1,0 +1,167 @@
+---
+title: I/O 최적화 (버퍼링과 스풀링)
+---
+
+import { Callout, Cards, Steps } from "nextra/components";
+
+# 💽 I/O 최적화: 버퍼링과 스풀링의 미학
+
+초기 컴퓨터 환경에서 가장 큰 골칫거리는 **CPU와 I/O(입출력 장치) 간의 끔찍한 속도 차이**였습니다. CPU가 1초에 수백만 번 연산할 수 있어도, 프린터나 천공 카드가 데이터를 읽고 쓰는 기계적 속도가 너무 느려서 비싼 메인 CPU는 끝없이 대기(Idle Time)해야만 했습니다.
+
+<Callout type="info" emoji="💡">
+  **아키텍처적 통찰: '속도 차이'를 완충하는 설계** 컴퓨터 과학에서 극단적인 속도
+  차이가 나는 두 장치가 데이터를 주고받을 때는 반드시 **'완충 지대(Buffer)'**가
+  필요합니다. 이는 현대 프론트엔드에서 비동기 데이터(API)를 기다리는 동안
+  스켈레톤 UI나 상태 관리(로딩 스테이트)를 두는 것과 본질적으로 같은 원리입니다.
+</Callout>
+
+---
+
+## 1. Online vs Offline Processing
+
+CPU의 대기 시간을 줄이기 위한 인류의 첫 번째 시도는, 입출력 작업을 비싼 CPU의 제어권에서 아예 분리해 버리는 것이었습니다.
+
+<div className="overflow-x-auto rounded-xl border border-border shadow-sm my-6 bg-card break-keep leading-relaxed">
+  <table className="w-full text-sm text-left">
+    <thead className="bg-muted/50 border-b">
+      <tr>
+        <th className="px-4 py-3 font-semibold text-foreground">구분</th>
+        <th className="px-4 py-3 font-semibold text-foreground">개념</th>
+        <th className="px-4 py-3 font-semibold text-foreground">특징</th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-border">
+      <tr>
+        <td className="px-4 py-3 font-bold text-blue-600">On-line (온라인)</td>
+        <td className="px-4 py-3 text-card-foreground">
+          I/O 장치가 <strong>CPU와 직접 연결</strong>되어 통제를 받는 방식
+        </td>
+        <td className="px-4 py-3">
+          실시간 대응이 가능하지만, 느린 I/O 작업 내내 CPU가 무한정 대기해야
+          합니다.
+        </td>
+      </tr>
+      <tr>
+        <td className="px-4 py-3 font-bold text-amber-600">
+          Off-line (오프라인)
+        </td>
+        <td className="px-4 py-3 text-card-foreground">
+          느린 I/O 작업을 <strong>별도의 독립된 컴퓨터</strong>와 마그네틱
+          테이프로 미리 처리하는 방식
+        </td>
+        <td className="px-4 py-3">
+          메인 CPU는 느린 기계를 기다릴 필요 없이, 고속 테이프만 읽어 연산에
+          집중할 수 있습니다.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 2. 버퍼링(Buffering)과 스풀링(SPOOLing)
+
+기술이 발전하여 마그네틱 테이프 대신 **임의 접근(Random Access)이 가능한 하드디스크**가 대중화되면서, 입출력 속도 차이를 소프트웨어적으로 완충하는 두 가지 핵심 기술이 탄생합니다.
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+  <div className="flex flex-col p-6 rounded-2xl border border-border bg-card shadow-sm break-keep leading-relaxed hover:shadow-md transition-shadow">
+    <div className="text-3xl mb-4 text-primary">📦</div>
+    <h3 className="text-xl font-bold mb-4 text-foreground">
+      버퍼링 (Buffering)
+    </h3>
+    <ul className="space-y-3 text-sm text-muted-foreground list-none p-0">
+      <li>
+        <strong className="text-foreground">저장 위치:</strong> 주기억장치 (RAM)
+      </li>
+      <li>
+        <strong className="text-foreground">작동 원리:</strong> 데이터를 RAM의
+        일정 공간(버퍼)에 미리 읽어다 놓아 CPU와 I/O 장치 간의 속도 차이를
+        완화합니다. 단일 작업 내에서 CPU 연산과 I/O를 중첩시킵니다.
+      </li>
+      <li>
+        <strong className="text-foreground">직관적 비유:</strong> 정수기에서
+        물을 마실 때, 한 방울씩 떨어지는 물을 입 벌리고 기다리는 대신{" "}
+        <strong>'물컵(버퍼)'</strong>에 모았다가 컵이 차면 한 번에 마시는 것과
+        같습니다.
+      </li>
+    </ul>
+  </div>
+
+  <div className="flex flex-col p-6 rounded-2xl border border-border bg-card shadow-sm break-keep leading-relaxed hover:shadow-md transition-shadow">
+    <div className="text-3xl mb-4 text-primary">🗄️</div>
+    <h3 className="text-xl font-bold mb-4 text-foreground">
+      스풀링 (SPOOLing)
+    </h3>
+    <ul className="space-y-3 text-sm text-muted-foreground list-none p-0">
+      <li>
+        <strong className="text-foreground">저장 위치:</strong> 보조기억장치
+        (Hard Disk)
+      </li>
+      <li>
+        <strong className="text-foreground">작동 원리:</strong> 하드디스크를
+        매우 큰 버퍼처럼 활용합니다.{" "}
+        <strong>
+          하나의 작업이 CPU를 사용하는 동안, 다른 작업의 입출력을 디스크에서
+          동시에 수행
+        </strong>
+        하여 중첩(Overlap)시킵니다.
+      </li>
+      <li>
+        <strong className="text-foreground">직관적 비유:</strong> 인기 식당에서{" "}
+        <strong>'대기실(디스크)'</strong>에 손님들을 미리 잔뜩 채워두면,
+        주방장(CPU)은 홀의 테이블이 빌 때마다 쉬지 않고 즉각즉각 요리를 나갈 수
+        있습니다.
+      </li>
+    </ul>
+  </div>
+</div>
+
+---
+
+## 3. 스풀링이 쏘아 올린 작은 공 (나비효과)
+
+단순히 프린터 출력을 기다리기 싫어서 만든 스풀링(SPOOLing) 기술은, 운영체제의 역사를 뒤바꾸는 엄청난 나비효과를 가져옵니다.
+
+<Steps>
+
+### 작업 풀(Job Pool)의 탄생
+
+스풀링을 통해 여러 프로그램과 데이터를 디스크에 차곡차곡 쌓아둘 수 있게 되었습니다. 이렇게 실행 준비가 된 작업들이 디스크에 모여 있는 상태를 **작업 풀(Job Pool)**이라고 부릅니다.
+
+### 작업 스케줄링(Job Scheduling)의 등장
+
+디스크(대기실)에 손님이 100명이나 쌓여 있다면, **"누구를 먼저 메모리(식당 홀)로 들여보낼 것인가?"**라는 새로운 문제가 발생합니다. 이 순서를 결정하는 복잡한 관리 기법이 바로 **작업 스케줄링**입니다.
+
+### 다중 프로그래밍(Multiprogramming)으로의 진화
+
+작업 풀과 메모리 관리 기법이 발전하면서, 아예 식당 홀(메모리) 자체를 넓혀서 여러 명의 손님(프로그램)을 동시에 앉혀두는 혁신적인 기술이 탄생하게 됩니다.
+
+</Steps>
+
+<Callout type="warning" emoji="🚨">
+  **결론: 쓰루풋(Throughput)의 비약적 상승** 싱글 프로그래밍 ➔ 오프라인 처리 ➔
+  스풀링을 거쳐 마침내 **다중 프로그래밍(Multiprogramming)**으로 이어지는 이
+  모든 과정은, 결국{" "}
+  <strong>"주어진 시간 안에 더 많은 작업을 처리(Throughput 향상)"</strong>하기
+  위한 끊임없는 최적화의 역사입니다.
+</Callout>
+
+---
+
+## 🔗 다음 단계로 이동
+
+이 거대한 디스크 대기실(Job Pool)에서 메모리로 올라간 프로그램들은 과연 CPU를 어떻게 나누어 쓸까요? 다음 문서에서 확인해 보세요.
+
+<Cards mt={6}>
+  <Cards.Card
+    title="CPU 처리 기법: 멀티프로그래밍과 시분할"
+    href="/cs/os/process/processing-models"
+    arrow={true}
+  />
+  <Cards.Card
+    title="운영체제 발전사 개요로 돌아가기"
+    href="/cs/os/history"
+    arrow={true}
+  />
+</Cards>

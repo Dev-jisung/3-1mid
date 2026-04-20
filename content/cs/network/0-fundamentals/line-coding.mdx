@@ -1,0 +1,48 @@
+import { Steps } from "nextra/components";
+import SignalWaveVisualizer from "@/src/component/visualization/network/SignalWaveVisualizer";
+
+# 신호의 분류와 라인 코딩(Line Coding)
+
+디지털 데이터를 물리적 매체를 통해 전송하기 위해서는 전기적인 신호로 변환하는 과정이 필요합니다. 이를 **라인 코딩(Line Coding)** 이라고 합니다.
+
+## 1. 아날로그 신호 vs 디지털 신호
+
+- **아날로그 신호**: 연속적인 파형으로, 진폭(Amplitude)·주파수(Frequency)·위상(Phase)의 세 가지 파라미터로 특성화됩니다.
+- **디지털 신호**: 이산적인 전압 레벨로, 유한 개의 상태(보통 2개: 고전압/저전압)를 사용합니다.
+
+---
+
+## 2. 주요 라인 코딩 기법
+
+라인 코딩은 비트 전송 시 동기화와 효율성을 결정하는 핵심 요소입니다.
+
+<Steps>
+
+### NRZ-L (Non-Return-to-Zero Level)
+이진 0을 양전압(+V), 이진 1을 음전압(-V)으로 표현합니다. 가장 직관적이지만, 연속된 동일 비트가 올 때 **동기화(Synchronization) 문제** 가 발생합니다.
+
+### NRZ-I (Non-Return-to-Zero Inverted)
+1이 입력되면 전압 레벨을 반전(invert)하고, 0이 입력되면 이전 레벨을 유지합니다. USB 2.0에서 사용됩니다.
+
+### Manchester Encoding
+**IEEE 802.3 이더넷** 의 표준 인코딩입니다. 매 비트의 중앙에서 반드시 전이가 발생하여 자기 클러킹(self-clocking) 기능을 제공합니다.
+
+### Differential Manchester
+**IEEE 802.5 토큰링** 에서 사용됩니다. 비트 중앙에서는 클럭용 전이가 발생하고, 비트 시작 경계에서의 전이 유무로 값을 판별합니다.
+
+</Steps>
+
+### 시각화 학습
+아래 인터랙티브 시각화에서 직접 비트열을 입력하고 각 인코딩의 파형을 비교해 보세요.
+
+<SignalWaveVisualizer />
+
+---
+
+## 3. 블록 코딩 (Block Coding)
+
+라인 코딩의 동기화 및 DC 밸런스 문제를 보완하기 위해 비트 그룹을 더 큰 코드워드로 매핑합니다.
+
+- **4B/5B**: 4비트를 5비트로 매핑. 연속 0을 제한하여 동기화 보장.
+- **8B/10B**: Gigabit Ethernet에서 사용. DC 밸런스와 커맨드 코드 전달 가능.
+- **64B/66B**: 10GbE 이상에서 사용되는 고효율 인코딩.

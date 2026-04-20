@@ -1,0 +1,105 @@
+---
+title: 선형 및 로지스틱 회귀와 일반화 (Regression & Generalization)
+description: 선형 모델의 수학적 유도 과정, 로지스틱 회귀의 교차 엔트로피 손실 증명, 그리고 L1/L2 규제의 기하학적 의미를 통한 모델의 일반화 이론을 다룹니다.
+---
+
+import { Callout, Steps, Tabs } from 'nextra/components'
+import RegularizationPaths from '@/src/components/visualization/ml/RegularizationPaths'
+
+# 회귀 분석과 일반화 (Regression Analysis)
+
+머신러닝의 가장 고전적이면서도 강력한 도구인 선형 회귀(Linear Regression)와 로지스틱 회귀(Logistic Regression)는 단순한 통계 기법을 넘어 딥러닝 신경망의 '하나의 뉴런'을 구성하는 핵심 수학 모델입니다. 이 장에서는 관측된 데이터의 잡음(Noise) 속에서 진정한 신호(Signal)를 찾아내고, 새로운 데이터에도 유연하게 대처할 수 있는 **일반화(Generalization)** 성능을 수학적으로 어떻게 증명하고 달성하는지 탐구합니다.
+
+---
+
+## 1. 선형 회귀 (Linear Regression)
+
+주어진 데이터 $X$ 에 대해 연속적인 값 $y$ 를 예측하기 위해 특성(Features)들의 선형 결합을 사용합니다. 모델의 가설 함수 $h_\theta(x)$ 는 파라미터 벡터 $\theta$ 와 타겟 변수의 내적으로 표현됩니다.
+
+$$
+h_\theta(x) = \theta_0 + \theta_1 x_1 + \cdots + \theta_n x_n = \theta^T x
+$$
+
+### 최소제곱법 (Ordinary Least Squares, OLS)
+
+모델의 예측 값과 실제 타겟 값 $y$ 사이의 오차인 잔차(Residual)의 제곱합을 최소화하는 것이 선형 회귀의 목표입니다. 이를 **평균 제곱 오차(Mean Squared Error, MSE)** 비용 함수라고 합니다.
+
+$$
+J(\theta) = \frac{1}{2m} \sum_{i=1}^m \left( h_\theta(x^{(i)}) - y^{(i)} \right)^2 = \frac{1}{2m} ||X\theta - y||^2
+$$
+
+행렬 미분을 통해 이 비용 함수의 최솟값을 찾는 닫힌 형태의 해(Closed-form Solution)인 **노말 방정식(Normal Equation)** 을 유도할 수 있습니다. $\nabla_{\theta} J(\theta) = 0$ 이 되도록 편미분하면:
+
+$$
+\nabla_{\theta} \left( \frac{1}{2} (X\theta - y)^T (X\theta - y) \right) = X^T X \theta - X^T y = 0
+$$
+$$
+\therefore \theta = (X^T X)^{-1} X^T y
+$$
+
+<Callout type="info">
+**기하학적 해석: 직교 투영 (Orthogonal Projection)** <br/>
+$X\theta$ 는 행렬 $X$ 의 열 벡터들이 생성하는 부분 공간(Column Space) 내의 임의의 점입니다. 수학적으로 가역 행렬 $(X^T X)^{-1} X^T$ 의 의미는 부분 공간 밖에 존재하는 실제 벡터 $y$ 를 $X$ 가 지배하는 차원의 공간 위로 **가장 짧은 거리로 직교 투영**시킨 벡터값을 의미합니다.
+</Callout>
+
+---
+
+## 2. 로지스틱 회귀 (Logistic Regression)
+
+분류(Classification) 문제에서 선형 모델 출력을 그대로 사용하면 확률 공리($0 \le p \le 1$)를 위배합니다. 이를 해결하기 위해 실수 범위의 선형 결합 $\theta^T x$ 를 $(0, 1)$ 사이로 매핑하는 **시그모이드(Sigmoid) 활성화 함수**를 거치게 됩니다.
+
+$$
+h_\theta(x) = g(\theta^T x) = \frac{1}{1 + e^{-\theta^T x}}
+$$
+
+### 교차 엔트로피 손실 함수 (Cross-Entropy Loss)
+
+로지스틱 회귀에서 MSE 대신 크로스 엔트로피를 사용하는 이유는 최대 우도 추정(MLE)의 이론적 근거 때문입니다. 이진 분류의 타겟 $y \in \{0, 1\}$ 은 베르누이 분포를 따릅니다. 관측된 데이터 세트에 대한 우도(Likelihood)는 다음과 같습니다.
+
+$$
+L(\theta) = \prod_{i=1}^m \left( h_\theta(x^{(i)}) \right)^{y^{(i)}} \left( 1 - h_\theta(x^{(i)}) \right)^{1 - y^{(i)}}
+$$
+
+계산 편의를 위해 여기에 $\log$ 를 취하고, 최대화 방식을 최소화(Gradient Descent)로 바꾸기 위해 음수(Negative) 기호를 붙인 것이 바로 그 유명한 분산형 로지스틱 비용 함수입니다.
+
+$$
+J(\theta) = - \frac{1}{m} \sum_{i=1}^m \left[ y^{(i)} \log(h_\theta(x^{(i)})) + (1 - y^{(i)}) \log(1 - h_\theta(x^{(i)})) \right]
+$$
+
+이 함수는 선형 회귀의 MSE와 마찬가지로 완벽하게 **Convex(아래로 볼록)** 임이 수학적으로 증명되어, 경사하강법이 언제나 글로벌 최적해로 무사히 안착할 수 있도록 보장합니다.
+
+---
+
+## 3. 일반화와 정규화 (Generalization & Regularization)
+
+모델이 훈련 데이터에만 완벽히 적응하고 실전에서는 성능이 폭락하는 과적합(Overfitting)을 어떻게 막을 것인가는 머신러닝의 지상 과제입니다. 
+
+### Bias-Variance Trade-off
+
+어떤 학습 모델 $\hat{f}(x)$ 의 일반화 예상 오차(Expected Error)는 수학적으로 편향(Bias)의 제곱과 분산(Variance), 그리고 줄일 수 없는 무작위 에러(Irreducible Error)의 합으로 정확히 분해될 수 있습니다.
+
+$$
+E\left[ (y - \hat{f}(x))^2 \right] = \text{Bias}^2(\hat{f}(x)) + \text{Var}(\hat{f}(x)) + \sigma^2
+$$
+
+모델이 복잡해질수록(고차 다항식 등) 편향은 0에 수렴하지만 훈련 세트의 작은 노이즈에 극도로 출렁거리는 높은 분산을 가집니다. 따라서 분산을 인위적으로 억제하기 위해 손실 함수에 패널티를 부여하는 것이 정규화(Regularization) 입니다.
+
+### L1 (Lasso) vs L2 (Ridge) 규제의 기하학
+
+라그랑주 승수법을 이용해 기존의 비용 함수 $J(\theta)$ 를 최소화하는 문제에 제약 조건 $||\theta||_p \le t$ 를 할당한 것과 동일합니다.
+
+$$
+J_{regularized}(\theta) = J(\theta) + \lambda \sum_{j=1}^n |\theta_j|^p
+$$
+
+아래 시각화 컴포넌트의 슬라이더를 양 옆으로 조작하며 $\lambda$ 규제 강도가 커질수록 모델의 파라미터(해)가 어떻게 축소되는지, L1과 L2의 공간 기하학적 차이는 무엇인지 확인해보세요.
+
+<RegularizationPaths />
+
+<Steps>
+### L1 Regularization (Lasso, $p=1$)
+가중치 절대값의 합에 패널티를 둡니다. 제약 구역이 각진 **다이아몬드 지형**을 형성하기 때문에, 타원에 닿는 꼭지점에서 특정 축 비율이 0이 되는 "희소 모델(Sparse Model)"을 생성하여 **자동 특성 선택(Feature Selection)** 효과를 일으킵니다.
+
+### L2 Regularization (Ridge, $p=2$)
+가중치 제곱합에 패널티를 둡니다. 제약 구역이 둥근 **원형 지형**이므로 교점이 축 위에 놓이지 않고 원점 주변의 공간 어딘가를 형성합니다. 분산을 전체적으로 부드럽게 감소시키는 데 탁월합니다.
+</Steps>

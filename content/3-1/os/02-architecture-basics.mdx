@@ -1,0 +1,47 @@
+import RegisterVisualizer from '@/src/component/visualization/os/RegisterVisualizer'
+import InterruptVsPolling from '@/src/component/visualization/os/InterruptVsPolling'
+
+# Computer Architecture Basics
+
+운영체제는 하드웨어 위에서 동작하므로, CPU가 어떻게 명령어를 읽고 처리하는지(Instruction Cycle)와 하드웨어 장치와 어떻게 소통하는지(I/O 처리)를 이해하는 것이 필수적입니다.
+
+## 1. CPU와 레지스터 (Registers)
+
+레지스터는 CPU 내부에 존재하는 아주 빠르고 작은 메모리 공간입니다. 각 레지스터는 특수한 목적을 가지고 사용됩니다.
+
+### 주요 레지스터 종류
+- **PC (Program Counter)**: 다음 실행할 명령어의 메모리 주소를 가집니다.
+- **IR (Instruction Register)**: 최근에 인출(Fetch)한 명령어를 임시로 저장합니다.
+- **MAR (Memory Address Register)**: CPU가 읽거나 쓸 메모리의 주소를 저장합니다.
+- **MBR (Memory Buffer Register)**: 메모리로 보내거나 메모리로부터 읽어온 데이터를 저장합니다.
+- **AC (Accumulator)**: 연산 결과나 중간 데이터를 저장하는 누산기입니다.
+
+<RegisterVisualizer />
+
+---
+
+## 2. 명령어 사이클 (Instruction Cycle)
+
+CPU가 하나의 명령어를 처리하기 위해 반복하는 단계를 **명령어 사이클**이라고 합니다. 크게 인출(Fetch), 해석(Decode), 실행(Execute) 단계로 나뉩니다.
+
+1. **인출 (Fetch)**: 메모리에서 명령어를 가져와 IR에 로드합니다. (이때 PC는 다음 주소를 가리키도록 증가함)
+2. **해석 (Decode)**: 가져온 명령어가 무엇인지 분석하고 제어 신호를 생성합니다.
+3. **실행 (Execute)**: 해석된 결과에 따라 데이터를 연산하거나 메모리에 저장합니다.
+
+---
+
+## 3. I/O 처리 방식: Interrupt vs Polling
+
+CPU가 입출력 장치와 데이터를 주고받을 때 효율성을 극대화하기 위해 두 가지 핵심 방식을 사용합니다.
+
+### 폴링 (Polling)
+CPU가 주기적으로 장치의 상태 레지스터를 직접 확인하는 방식입니다.
+- **장점**: 단순한 구현
+- **단점**: 장치가 준비될 때까지 CPU가 아무 일도 못 하고 대기해야 하므로 **오버헤드**가 큽니다.
+
+### 인터럽트 (Interrupt)
+CPU는 자신의 일을 하다가, 장치가 작업 준비가 되면 CPU에게 신호(IRQ)를 보내는 방식입니다.
+- **장점**: CPU 처리 효율 극대화 (비동기 처리)
+- **단점**: 하드웨어 지원이 필요하며 제어가 복잡함
+
+<InterruptVsPolling />

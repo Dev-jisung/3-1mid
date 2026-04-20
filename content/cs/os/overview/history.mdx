@@ -1,0 +1,30 @@
+import { Callout } from "nextra/components";
+
+# 운영체제의 발전 과정
+
+컴퓨터 하드웨어의 진화에 따라 운영체제는 효율성을 극대화하는 방향으로 발전해 왔습니다.
+
+## 1. 초기 시스템 (1940s)
+운영체제가 없던 시기로, 개발자가 직접 기계어로 코딩하고 천공 카드(Punch Card)를 사용해 수동으로 작업을 수행했습니다.
+
+---
+
+## 2. 일괄 처리 시스템 (Batch Processing, 1950s)
+유사한 작업을 한데 묶어 자동으로 연속 실행하는 방식입니다.
+- **상주 모니터(Resident Monitor)**: 작업 간 전환을 자동화하는 초보적 OS의 등장.
+- **문제점**: I/O 작업 중 CPU가 노는 시간(Idle Time)이 매우 길었습니다.
+
+---
+
+## 3. 오프라인 처리와 SPOOLing
+CPU와 느린 I/O 장치 사이의 속도 차이를 해결하기 위한 기법입니다.
+
+### SPOOLing (Simultaneous Peripheral Operation On-Line)
+디스크를 거대한 버퍼로 사용하여, CPU가 계산하는 동안 I/O 장치가 독립적으로 데이터를 읽거나 쓸 수 있게 합니다.
+- **효과**: CPU 활용률 극대화 및 작업 동시성 확보.
+- **작업 풀(Job Pool)**: 실행을 기다리는 작업들이 디스크에 저장된 상태.
+
+<Callout type="info">
+  **SPOOLing vs Buffering**<br/>
+  버퍼링은 메모리(RAM)를 사용해 단일 작업 내 속도 차를 메우고, 스풀링은 디스크(Disk)를 사용해 여러 작업(Job) 간의 흐름을 관리합니다.
+</Callout>

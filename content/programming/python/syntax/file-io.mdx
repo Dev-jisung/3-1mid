@@ -1,0 +1,31 @@
+import { Callout } from "nextra/components";
+
+# 파일 입출력 (File I/O)
+
+## 1. 파일 쓰기 및 읽기
+
+```python
+# 파일 쓰기 (w: 덮어쓰기, a: 추가)
+f = open('example.txt', 'w')
+f.write('1번째 줄입니다. \\n') #
+f.close() #
+
+# 파일 읽기 (r: 읽기 모드)
+f = open('example.txt', 'r')
+data = f.read() #
+f.close() #
+```
+
+## 2. with 문 활용 (권장)
+
+<Callout type="info">
+  `with` 문을 사용하면 블록을 벗어나는 순간 파일이 자동으로 `close` 되므로 훨씬
+  안전합니다.
+</Callout>
+
+```python
+# with 문을 활용한 파일 읽기
+with open('example.txt', 'r') as f:
+    data = f.read()
+    print(data) #
+```

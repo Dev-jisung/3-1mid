@@ -1,0 +1,23 @@
+import { Callout } from "nextra/components";
+
+# UDP: 비연결형 프로토콜
+
+UDP(User Datagram Protocol)는 복잡한 제어 없이 데이터를 빠르게 전달하는 데 집중하는 전송 계층 프로토콜입니다.
+
+## 1. UDP의 특징
+- **비연결형(Connectionless)**: 3-Way Handshake와 같은 연결 설정 과정이 없습니다.
+- **최소한의 오버헤드**: 헤더 크기가 단 8바이트로 매우 작습니다.
+- **신뢰성 미보장**: 패킷 손실, 순서 바뀜 등을 체크하지 않습니다.
+
+## 2. UDP 헤더 구조 (8 Bytes)
+| 필드 | 설명 |
+|------|------|
+| **Source Port** | 출발지 포트 |
+| **Dest Port** | 목적지 포트 |
+| **Length** | 데이터 포함 전체 길이 |
+| **Checksum** | 에러 탐지 (IPv6에서는 필수) |
+
+<Callout type="info">
+  **왜 UDP를 쓰나요?**<br/>
+  지연이 발생하면 안 되는 **실시간 스트리밍, 게임, DNS 쿼리** 등에 사용됩니다. 또한 최근의 **HTTP/3 (QUIC)**도 UDP를 기반으로 신뢰성을 직접 구현하여 성능을 높였습니다.
+</Callout>

@@ -1,0 +1,335 @@
+import { Callout, Steps, Tabs } from "nextra/components";
+import TCPHandshake from "@/src/components/visualization/network/TCPHandshake";
+import CongestionControl from "@/src/components/visualization/network/CongestionControl";
+
+# 전송 계층: 신뢰성과 흐름 제어
+
+전송 계층(Transport Layer, L4)은 **프로세스 간(end-to-end) 논리적 통신** 을 제공한다. 네트워크 계층이 호스트에서 호스트까지의 패킷 전달을 담당한다면, 전송 계층은 그 위에서 **어떤 애플리케이션(프로세스)** 에게 데이터를 전달할지를 결정한다. 이를 위해 **포트 번호** 기반의 멀티플렉싱/디멀티플렉싱, 그리고 TCP의 경우 신뢰성 보장·흐름 제어·혼잡 제어라는 세 가지 핵심 서비스를 수행한다.
+
+<Callout type="info">
+전송 계층은 "프로세스-프로세스" 통신을 제공하는 최초의 계층이다. IP 주소(L3)는 호스트를 식별하고, 포트 번호(L4)는 호스트 내의 특정 프로세스를 식별한다. 이 두 가지를 결합한 것이 **소켓(Socket)** 이다.
+</Callout>
+
+---
+
+## 1. 포트와 소켓
+
+### 1.1 포트 번호 체계
+
+포트 번호는 16비트 정수(0~65535)로, 세 구간으로 분류된다.
+
+| 구간 | 범위 | 용도 |
+|------|------|------|
+| Well-known Ports | 0 ~ 1023 | HTTP(80), HTTPS(443), SSH(22), DNS(53), FTP(21) 등 |
+| Registered Ports | 1024 ~ 49151 | 특정 서비스에 IANA 등록. MySQL(3306), PostgreSQL(5432) 등 |
+| Dynamic/Ephemeral | 49152 ~ 65535 | OS가 클라이언트에 임시 할당하는 포트 |
+
+### 1.2 소켓의 식별
+
+- **UDP 소켓:** `(목적지 IP, 목적지 포트)`의 2-튜플로 식별. 서로 다른 출발지에서 온 패킷이라도 같은 목적지 포트면 같은 소켓으로 전달.
+- **TCP 소켓:** `(출발지 IP, 출발지 포트, 목적지 IP, 목적지 포트)`의 4-튜플로 식별. 각 연결마다 고유한 소켓이 생성된다.
+
+### 1.3 멀티플렉싱과 디멀티플렉싱
+
+- **멀티플렉싱(Multiplexing):** 여러 소켓의 데이터를 하나의 세그먼트로 캡슐화하여 네트워크 계층에 전달하는 송신 측 작업.
+- **디멀티플렉싱(Demultiplexing):** 수신한 세그먼트의 포트 정보를 기반으로 올바른 소켓에 전달하는 수신 측 작업.
+
+---
+
+## 2. UDP — 비연결형 프로토콜
+
+UDP(User Datagram Protocol)는 **최소한의 전송 계층 서비스** 만 제공하는 경량 프로토콜이다. 연결 설정 없이(connectionless) 데이터를 전송하며, 신뢰성 보장·순서 보장·혼잡 제어가 없다.
+
+### 2.1 UDP 세그먼트 구조
+
+UDP 헤더는 단 **8바이트** 로 구성된다.
+
+| 필드 | 크기 | 설명 |
+|------|------|------|
+| Source Port | 16비트 | 출발지 포트 번호 |
+| Destination Port | 16비트 | 목적지 포트 번호 |
+| Length | 16비트 | 헤더+데이터 전체 길이 (바이트) |
+| Checksum | 16비트 | 에러 탐지 (선택적이지만 IPv6에서는 필수) |
+
+### 2.2 UDP 체크섬 계산
+
+체크섬은 **의사 헤더(Pseudo Header)** 를 포함하여 계산한다.
+
+1. 의사 헤더(출발지 IP, 목적지 IP, 프로토콜, UDP 길이) + UDP 헤더 + 데이터를 16비트 워드로 분할.
+2. 모든 워드를 1의 보수 합(carry가 발생하면 wrap-around).
+3. 합의 1의 보수(비트 반전)가 체크섬.
+4. 수신 측에서 전체(체크섬 포함)를 합산하면 `0xFFFF`가 되어야 정상.
+
+<Callout type="warning">
+IPv4에서 UDP 체크섬은 선택적이지만(0으로 설정 시 생략), **IPv6에서는 필수** 이다. IPv6 헤더에 체크섬이 없으므로, 전송 계층에서 반드시 검증해야 한다.
+</Callout>
+
+### 2.3 UDP를 사용하는 이유
+
+TCP 대신 UDP를 선택하는 경우:
+
+- **실시간 스트리밍** (음성/영상): 약간의 손실보다 지연이 더 치명적.
+- **DNS 쿼리:** 짧은 요청-응답. TCP의 3-Way Handshake 오버헤드가 불필요.
+- **온라인 게임:** 최신 위치 정보만 중요. 과거 패킷의 재전송은 무의미.
+- **IoT/센서 데이터:** 리소스 제약 환경에서 TCP의 상태 관리가 부담.
+- **QUIC (HTTP/3):** UDP 위에 자체 신뢰성/혼잡제어를 구현하여 TCP의 한계 극복.
+
+---
+
+## 3. TCP — 신뢰성 있는 전송
+
+TCP(Transmission Control Protocol)는 **연결 지향적(connection-oriented)** 프로토콜로, 데이터의 무결성·순서 보장·흐름 제어·혼잡 제어를 제공한다.
+
+### 3.1 TCP 세그먼트 헤더
+
+TCP 헤더는 최소 **20바이트** (옵션 미포함)이다.
+
+| 필드 | 크기 | 설명 |
+|------|------|------|
+| Source Port | 16비트 | 출발지 포트 |
+| Destination Port | 16비트 | 목적지 포트 |
+| **Sequence Number** | 32비트 | 이 세그먼트의 첫 번째 바이트의 순서 번호 |
+| **Acknowledgment Number** | 32비트 | 상대방으로부터 기대하는 다음 바이트 번호 (누적 ACK) |
+| Data Offset | 4비트 | 헤더 길이 (32비트 워드 단위) |
+| Reserved + Flags | 12비트 | URG, **ACK**, PSH, RST, **SYN**, **FIN** 등 제어 플래그 |
+| **Window Size** | 16비트 | 수신 윈도우 크기 (흐름 제어용, 바이트 단위) |
+| Checksum | 16비트 | 헤더+데이터+의사헤더의 에러 탐지 (필수) |
+| Urgent Pointer | 16비트 | URG 플래그 설정 시 긴급 데이터 위치 |
+| Options | 가변 | MSS, 윈도우 스케일링, SACK, 타임스탬프 등 |
+
+### 3.2 Sequence Number와 ACK Number
+
+TCP는 **바이트 단위** 로 시퀀스를 관리한다.
+
+- **Sequence Number:** 이 세그먼트의 첫 바이트에 대한 전체 바이트 스트림 내의 위치. 연결 수립 시 ISN(Initial Sequence Number)은 보안상 랜덤으로 선택.
+- **ACK Number:** **누적 ACK(Cumulative ACK)**. "여기까지 잘 받았으니 다음 바이트를 보내주세요"라는 의미. 예: ACK=501이면 500번 바이트까지 수신 완료.
+
+---
+
+## 4. TCP 연결 관리
+
+### 4.1 3-Way Handshake — 연결 수립
+
+<Steps>
+
+### SYN (클라이언트 → 서버)
+
+클라이언트가 `SYN` 플래그와 자신의 ISN(x)을 전송. 상태: CLOSED → **SYN_SENT**.
+
+### SYN-ACK (서버 → 클라이언트)
+
+서버가 `SYN+ACK` 플래그, 자신의 ISN(y), 클라이언트 SYN에 대한 ACK(x+1) 전송. 상태: LISTEN → **SYN_RCVD**.
+
+### ACK (클라이언트 → 서버)
+
+클라이언트가 `ACK` 플래그, seq=x+1, ack=y+1 전송. 이 세그먼트부터 데이터를 포함할 수 있다(piggyback). 양측 상태: **ESTABLISHED**.
+
+</Steps>
+
+### 4.2 4-Way Termination — 연결 종료
+
+TCP 연결 종료는 **Half-Close** 를 지원하므로, 각 방향의 연결이 독립적으로 종료된다.
+
+<Steps>
+
+### FIN (클라이언트 → 서버)
+
+클라이언트가 `FIN` 전송. "더 이상 보낼 데이터 없음". 상태: ESTABLISHED → **FIN_WAIT_1**.
+
+### ACK (서버 → 클라이언트)
+
+서버가 FIN 수신 확인. 아직 보낼 데이터가 남아있을 수 있다. 클라이언트: **FIN_WAIT_2**, 서버: **CLOSE_WAIT**.
+
+### FIN (서버 → 클라이언트)
+
+서버도 데이터 전송 완료 후 `FIN` 전송. 서버: **LAST_ACK**.
+
+### ACK (클라이언트 → 서버)
+
+클라이언트가 서버 FIN 확인. 클라이언트: **TIME_WAIT** (2MSL 후 CLOSED), 서버: **CLOSED**.
+
+</Steps>
+
+<Callout type="info">
+**TIME_WAIT (2MSL 대기)** 가 필요한 이유: ① 마지막 ACK가 유실되면 서버가 FIN을 재전송하는데, 이에 응답할 수 있어야 한다. ② 이전 연결의 지연 패킷(delayed segment)이 새 연결에 영향을 주는 것을 방지한다. MSL은 보통 30~120초.
+</Callout>
+
+**아래 시뮬레이터에서 3-Way Handshake와 4-Way Termination의 패킷 교환을 직접 관찰하자:**
+
+<TCPHandshake />
+
+### 4.3 TCP 상태 전이도 요약
+
+```
+CLOSED ─(active open)──→ SYN_SENT ─(rcv SYN+ACK)──→ ESTABLISHED
+CLOSED ─(passive open)─→ LISTEN   ─(rcv SYN)───────→ SYN_RCVD ─(rcv ACK)──→ ESTABLISHED
+
+ESTABLISHED ─(close)────→ FIN_WAIT_1 ─(rcv ACK)─→ FIN_WAIT_2 ─(rcv FIN)─→ TIME_WAIT ─(2MSL)─→ CLOSED
+ESTABLISHED ─(rcv FIN)──→ CLOSE_WAIT ─(close)───→ LAST_ACK   ─(rcv ACK)─→ CLOSED
+```
+
+---
+
+## 5. 흐름 제어 (Flow Control)
+
+### 5.1 슬라이딩 윈도우 메커니즘
+
+TCP의 흐름 제어는 **수신 측의 버퍼 오버플로우를 방지** 하기 위해 설계되었다. 수신 측은 자신의 수신 버퍼 여유 공간을 **rwnd(Receive Window)** 로 송신 측에 알린다.
+
+$$\text{rwnd} = \text{RcvBuffer} - [\text{LastByteRcvd} - \text{LastByteRead}]$$
+
+- 송신 측은 $\text{LastByteSent} - \text{LastByteAcked} \leq \text{rwnd}$ 를 만족하도록 전송량을 조절한다.
+- rwnd는 모든 ACK 세그먼트의 Window Size 필드로 동적 전달된다.
+
+### 5.2 영 윈도우(Zero Window) 문제와 해결
+
+수신 측 버퍼가 가득 차면 rwnd=0을 전송하여 송신을 중단시킨다. 이후 버퍼에 여유가 생겨도 수신 측이 별도 알림을 보내지 않으면 교착(deadlock) 상태가 발생한다.
+
+**해결책: Persist Timer**
+
+송신 측은 rwnd=0을 수신하면 주기적으로 **1바이트짜리 프로브(probe) 세그먼트** 를 전송한다. 이에 대한 ACK에 업데이트된 rwnd가 포함되어 교착을 해소한다.
+
+### 5.3 Silly Window Syndrome과 대응
+
+- **수신 측 문제:** 버퍼가 조금 비면 바로 작은 윈도우를 광고 → 비효율적인 소량 전송.
+  - **해결:** Clark의 해결책 — rwnd가 MSS 이상 또는 버퍼의 절반 이상이 될 때까지 rwnd=0 유지.
+- **송신 측 문제:** 애플리케이션이 바이트 단위로 쓰면 바이트 단위로 전송.
+  - **해결:** Nagle 알고리즘 — 미확인 데이터가 있으면 새 데이터를 버퍼에 축적, ACK 도착 시 한꺼번에 전송.
+
+---
+
+## 6. 혼잡 제어 (Congestion Control)
+
+네트워크의 혼잡(Congestion)은 라우터 큐 오버플로우, 과도한 지연, 패킷 손실을 유발한다. TCP는 **end-to-end 혼잡 제어** 를 수행하여, 네트워크 전체의 안정성을 유지한다.
+
+### 6.1 기본 원리: AIMD (Additive Increase, Multiplicative Decrease)
+
+- **Additive Increase:** 혼잡이 없으면 cwnd를 RTT마다 **1 MSS씩** 선형 증가.
+- **Multiplicative Decrease:** 혼잡(손실) 감지 시 cwnd를 **절반** 으로 감소.
+
+이 자기 조율(self-clocking) 메커니즘이 TCP의 안정적 대역폭 분배를 가능하게 한다.
+
+### 6.2 Slow Start
+
+연결 초기에는 cwnd가 극히 작으므로(1 MSS), 네트워크 용량을 빠르게 탐색하기 위해 **지수적으로 증가** 한다.
+
+$$\text{cwnd}_{n+1} = \text{cwnd}_n \times 2$$
+
+즉, 매 RTT마다 cwnd가 두 배. ACK 1개 수신마다 cwnd += 1 MSS.
+
+**종료 조건:**
+- cwnd가 `ssthresh`(slow start threshold)에 도달 → Congestion Avoidance로 전환.
+- Timeout 발생 → ssthresh = cwnd/2, cwnd = 1로 리셋.
+- 3 Duplicate ACK 수신 → Fast Retransmit/Recovery 진입.
+
+### 6.3 Congestion Avoidance
+
+cwnd가 ssthresh에 도달한 이후, **선형적으로 증가** (AIMD의 AI).
+
+$$\text{cwnd}_{n+1} = \text{cwnd}_n + \frac{\text{MSS}^2}{\text{cwnd}_n}$$
+
+(RTT당 약 1 MSS 증가)
+
+### 6.4 Fast Retransmit
+
+타이머 만료를 기다리지 않고, **3개의 중복 ACK(Duplicate ACK)** 를 수신하면 해당 세그먼트를 즉시 재전송한다. 이는 패킷 손실이 발생했지만 네트워크가 아직 동작 중임을 시사한다.
+
+### 6.5 Fast Recovery
+
+Fast Retransmit 이후:
+
+- **TCP Tahoe:** cwnd = 1 MSS, Slow Start부터 재시작. (보수적)
+- **TCP Reno:** ssthresh = cwnd/2, cwnd = ssthresh + 3 MSS (인플레이션). ACK가 계속 도착하면 cwnd를 1씩 증가시키다가, 새 ACK(원래 손실된 세그먼트의 ACK) 도착 시 cwnd = ssthresh로 설정 후 Congestion Avoidance 진입. (공격적 회복)
+
+### 6.6 TCP CUBIC
+
+리눅스의 기본 혼잡 제어 알고리즘(2006년~). BDP(Bandwidth-Delay Product)가 큰 고속·장거리 네트워크에서 Reno보다 우수하다.
+
+$$W(t) = C \cdot (t - K)^3 + W_{\max}$$
+
+- $W_{\max}$: 직전 손실 시점의 cwnd 크기.
+- $K = \sqrt[3]{\frac{W_{\max} \cdot \beta}{C}}$: 원점까지의 시간.
+- $C$: 확장 계수 (보통 0.4).
+- $\beta$: 감소 비율 (보통 0.7, AIMD의 0.5보다 덜 공격적 감소).
+
+특징: 이전 최대 cwnd에 빠르게 접근하되, 그 근처에서는 조심스럽게 탐색하여 추가 손실을 방지.
+
+**아래 시뮬레이터에서 TCP Tahoe와 Reno의 cwnd 변화를 직접 비교해 보자:**
+
+<CongestionControl />
+
+---
+
+## 7. TCP 성능 모델링
+
+### 7.1 TCP 처리량 (Throughput) 수식
+
+정상 상태에서의 TCP 처리량은 다음과 같이 근사된다:
+
+$$\text{Throughput} \approx \frac{1.22 \cdot \text{MSS}}{\text{RTT} \cdot \sqrt{p}}$$
+
+- $p$: 세그먼트 손실 확률.
+- 이 수식은 AIMD의 톱니(sawtooth) 패턴을 평균한 것이다.
+
+### 7.2 지연-대역폭 곱 (Bandwidth-Delay Product, BDP)
+
+전송 경로에서 동시에 "비행 중(in-flight)"인 데이터의 양이다.
+
+$$\text{BDP} = \text{Bandwidth} \times \text{RTT}$$
+
+**예시:** 1Gbps 링크, RTT=100ms → BDP = $10^9 \times 0.1 = 10^8$ 비트 = 12.5MB.
+
+TCP의 송신 윈도우가 BDP보다 작으면 파이프라인이 채워지지 않아 대역폭을 완전히 활용하지 못한다.
+
+<Callout type="info">
+Window Size 필드는 16비트(최대 65,535바이트)이므로 고속 네트워크에서 BDP를 커버하지 못한다. **Window Scale 옵션** (RFC 1323)으로 최대 $65535 \times 2^{14} \approx 1$GB까지 확장 가능하다.
+</Callout>
+
+### 7.3 TCP vs UDP 비교 요약
+
+| 특성 | TCP | UDP |
+|------|-----|-----|
+| 연결 방식 | 연결 지향 (3-Way Handshake) | 비연결 |
+| 신뢰성 | 보장 (ACK, 재전송) | 미보장 |
+| 순서 보장 | 보장 (Sequence Number) | 미보장 |
+| 흐름 제어 | 있음 (rwnd) | 없음 |
+| 혼잡 제어 | 있음 (cwnd, AIMD) | 없음 |
+| 헤더 크기 | 20~60 바이트 | 8 바이트 |
+| 지연 | 상대적으로 높음 | 낮음 |
+| 사용 예 | HTTP, FTP, SMTP, SSH | DNS, VoIP, 게임, QUIC |
+
+---
+
+## 8. 핵심 정리 및 면접 포인트
+
+<Callout type="info">
+전송 계층 관련 핵심 질문과 답변을 정리한다.
+</Callout>
+
+**Q: TCP의 3-Way Handshake가 2-Way가 아닌 이유는?**
+
+2-Way만으로는 서버가 클라이언트의 수신 능력을 확인할 수 없다. 또한 **과거 연결 요청(old duplicate SYN)** 이 지연 도착했을 때, 서버가 이를 새 연결로 오인하여 리소스를 낭비할 수 있다. 3-Way는 양측 모두의 ISN을 교환하고 확인함으로써 이 문제를 해결한다.
+
+**Q: TIME_WAIT 상태에서 2MSL을 기다리는 이유는?**
+
+① 마지막 ACK가 유실되면 상대방이 FIN을 재전송한다. 이에 응답할 수 있어야 한다. ② 이전 연결의 지연 패킷이 새 연결의 동일 소켓(같은 4-튜플)에 도착하면 데이터 오염이 발생한다. 2MSL 동안 대기하면 해당 연결의 모든 패킷이 네트워크에서 소멸된다.
+
+**Q: Slow Start의 "Slow"가 의미하는 것은?**
+
+"Slow"는 **초기값** 이 작다는 의미이다(cwnd=1 MSS). 이전에는 연결 수립 즉시 전체 윈도우를 전송했는데, 이를 "Slow"하게(작게) 시작하여 **지수적으로 증가** 시킨다. 실제로는 매우 빠르게 증가하므로(매 RTT마다 2배), 이름과 달리 급격한 증가를 의미한다.
+
+**Q: TCP Tahoe와 Reno의 핵심 차이는?**
+
+둘 다 Timeout 시 cwnd=1로 리셋. 차이는 **3 Dup ACK** 처리에 있다. Tahoe는 cwnd=1로 리셋하고 Slow Start부터 재시작한다. Reno는 **Fast Recovery** 에 진입하여 cwnd를 ssthresh(= cwnd/2) + 3으로 설정하고 즉시 Congestion Avoidance로 전환한다. Reno가 더 빠른 회복이 가능하다.
+
+**Q: QUIC이 TCP가 아닌 UDP 위에 구축된 이유는?**
+
+① TCP는 **OS 커널** 에 구현되어 있어 변경이 매우 어렵다(middlebox ossification 문제). ② TCP의 **Head-of-Line Blocking** — 하나의 스트림에서 손실이 발생하면 다른 모든 스트림도 차단된다. QUIC은 UDP 위에서 **사용자 공간** 에 신뢰성을 구현하고, 스트림별 독립적 흐름 제어를 제공한다.
+
+**Q: Nagle 알고리즘과 Delayed ACK가 동시에 동작하면 어떤 문제가 발생하는가?**
+
+Nagle 알고리즘은 이전 세그먼트의 ACK가 도착할 때까지 새 데이터를 버퍼링한다. Delayed ACK는 ACK 전송을 최대 200ms까지 지연한다. 두 메커니즘이 동시에 동작하면, 송신 측은 ACK를 기다리고, 수신 측은 ACK를 지연시켜, **최대 200ms의 불필요한 지연** 이 발생한다. 대화형 프로토콜(SSH, 텔넷)이나 짧은 메시지 전송에서 문제가 되며, `TCP_NODELAY` 옵션으로 Nagle을 비활성화한다.
+
+**Q: rwnd와 cwnd의 관계는?**
+
+실제 송신 윈도우 크기는 두 값의 **최솟값** 이다: $\text{Window} = \min(\text{cwnd}, \text{rwnd})$. rwnd는 수신 측의 **버퍼 용량** 에 의해, cwnd는 네트워크의 **혼잡 상태** 에 의해 결정된다. 어느 쪽이든 병목이 되는 쪽이 전송 속도를 제한한다.

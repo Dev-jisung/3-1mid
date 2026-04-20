@@ -1,0 +1,8 @@
+{
+  "ipv4-protocol": "IPv4 프로토콜",
+  "subnetting-cidr": "서브네팅 및 CIDR",
+  "ipv6-protocol": "IPv6 프로토콜",
+  "routing-algorithms": "라우팅 알고리즘",
+  "auxiliary-protocols": "보조 프로토콜(NAT/DHCP/ICMP)",
+  "interview-points": "핵심 정리 및 면접"
+}

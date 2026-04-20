@@ -1,0 +1,127 @@
+---
+title: "PCB와 문맥 교환 (Context Switch)"
+description: "프로세스의 모든 정보를 담고 있는 제어 블록(PCB)의 구조와, CPU 제어권이 넘어갈 때 발생하는 문맥 교환의 원리를 탐구합니다."
+---
+
+import { Callout, Cards, Tabs, Steps } from "nextra/components";
+import { BookMarked, Database, Cpu, Replace } from "lucide-react";
+
+## 1. PCB (Process Control Block)
+
+운영체제는 수많은 프로세스를 동시에 관리하기 위해, 각 프로세스마다 고유한 메타데이터(Metadata)를 유지해야 한다. 이 정보를 담고 있는 핵심 자료구조가 바로 **PCB(Process Control Block)**, 또는 **작업 제어 블록(Task Control Block)**이다.
+
+프로세스가 생성(New)될 때 운영체제의 커널 메모리 영역에 해당 프로세스의 PCB가 생성되며, 프로세스가 종료(Terminated)되면 폐기된다.
+
+<div className="flex gap-4 items-center mb-6 break-keep leading-relaxed bg-neutral-100 dark:bg-neutral-800 p-4 rounded-lg">
+  <div className="animate-bounce">
+    <BookMarked className="w-8 h-8 text-indigo-500" />
+  </div>
+  <div>
+    <strong>[직관적 비유] 독서광의 책갈피 시스템</strong>
+    <br />
+    여러 권의 책을 번갈아 읽는다고 가정해 보자. A 책을 읽다가 B 책으로
+    넘어가려면, A 책의 몇 페이지, 몇 번째 줄까지 읽었는지 기억해야 한다. 이때
+    꽂아두는 <strong>'책갈피와 독서 노트'</strong>가 바로 PCB이다. 다시 A 책으로
+    돌아오면 책갈피를 보고 이전 상황부터 정확히 독서를 이어갈 수 있다.
+  </div>
+</div>
+
+### PCB의 핵심 구성 요소
+
+PCB는 구조체(struct) 형태로 커널 내부에 구현되어 있으며, 다음과 같은 핵심 정보들을 포함한다.
+
+<Tabs items={["식별 및 상태", "CPU 레지스터", "메모리 및 자원"]}>
+  <Tabs.Tab>
+    <strong>프로세스 식별 및 제어 정보</strong>
+    <br />- <strong>Process ID (PID):</strong> 프로세스를 고유하게 식별하는 정수
+    번호.
+    <br />- <strong>Process State:</strong> 현재 상태 (New, Ready, Running,
+    Waiting, Terminated).
+    <br />- <strong>Scheduling Information:</strong> 우선순위(Priority),
+    스케줄링 큐 포인터 등.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    <strong>CPU 레지스터 정보 (문맥 보존용)</strong>
+    <br />
+    프로세스가 CPU를 빼앗길 때, 현재 CPU 내부의 상태를 저장하는 곳이다.
+    <br />- <strong>Program Counter (PC):</strong> 이 프로세스가{" "}
+    <strong>다음에 실행해야 할 명령어의 메모리 주소</strong>를 가리킨다.
+    <br />- <strong>CPU Registers:</strong> 누산기(Accumulator), 스택
+    포인터(SP), 범용 레지스터 등 실행 중이던 데이터 값.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    <strong>메모리 및 기타 자원 관리</strong>
+    <br />- <strong>Memory-Management Information:</strong> 프로세스가 할당받은
+    메모리의 기준 레지스터(Base)와 한계 레지스터(Limit), 페이지 테이블 정보.
+    <br />- <strong>Accounting Information:</strong> CPU 사용 시간, 제한 시간
+    등.
+    <br />- <strong>I/O Status Information:</strong> 해당 프로세스에 할당된
+    입출력 기기 목록과 열린 파일(Open File Descriptor) 목록.
+  </Tabs.Tab>
+</Tabs>
+
+---
+
+## 2. 문맥 교환 (Context Switch)
+
+**문맥 교환(Context Switch)**이란 CPU가 현재 실행 중인 프로세스의 상태(Context)를 보관하고, 새로 실행할 다른 프로세스의 상태를 적재(Restore)하는 일련의 과정을 의미한다.
+
+여기서 말하는 '문맥(Context)'이란 사실상 프로세스의 **PCB에 기록된 상태 정보(특히 PC와 레지스터 값)**를 뜻한다.
+
+### 문맥 교환 메커니즘 (Sequence)
+
+프로세스 $P_0$에서 프로세스 $P_1$으로 CPU 제어권이 넘어가는 과정을 시퀀스 다이어그램으로 살펴보자.
+
+```mermaid
+sequenceDiagram
+    participant P0 as Process 0
+    participant OS as Operating System (Kernel)
+    participant P1 as Process 1
+
+    P0->>OS: 1. Interrupt 또는 System Call 발생
+    Note over P0: P0 실행 중단
+    activate OS
+    OS->>OS: 2. P0의 상태를 PCB0에 저장 (Save)
+    OS->>OS: 3. PCB1에서 P1의 상태를 복원 (Restore)
+    deactivate OS
+    OS->>P1: 4. CPU 제어권 P1으로 양도
+    activate P1
+    Note over P1: P1 실행 (PCB1의 PC 값부터)
+```
+
+<Steps>
+### 트리거 발생
+$P_0$이 실행되던 중 타임아웃 인터럽트(Timer Interrupt)가 발생하거나, I/O 요청을 위해 시스템 콜(System Call)을 호출하면 OS 커널이 개입한다.
+
+### 현재 상태 저장 (Save State)
+
+CPU 내부에 있던 모든 레지스터 값과 프로그램 카운터(PC) 값을 메모리에 있는 $P_0$의 `PCB0`에 덮어쓴다(Save).
+
+### 스케줄링 및 복원 (Restore State)
+
+OS의 단기 스케줄러가 Ready Queue에서 실행할 다음 프로세스 $P_1$을 선택한다. 그리고 $P_1$의 `PCB1`에 저장되어 있던 레지스터 값과 PC 값을 실제 CPU 하드웨어로 밀어 넣는다(Restore).
+
+### 실행 재개 (Resume)
+
+CPU는 새로 복원된 PC(Program Counter)가 가리키는 주소부터 명령어를 인출(Fetch)하여 $P_1$의 실행을 이어간다.
+
+</Steps>
+
+<Callout type="warning" emoji="⚠️">
+  <strong>
+    [전공자 특화 포인트] 문맥 교환은 '순수 오버헤드(Overhead)'입니다.
+  </strong>
+  <br />
+  문맥 교환이 일어나는 동안 시스템은 그 어떤 유용한 작업(User process
+  execution)도 하지 못합니다. 오직 OS가 커널 모드에서 PCB를 읽고 쓰는 작업만
+  수행합니다. 따라서 문맥 교환이 너무 자주 일어나면(Time Quantum이 너무 짧으면)
+  시스템의 전반적인 처리량(Throughput)이 급격히 저하됩니다. 캐시 메모리(Cache)가
+  초기화되는 <strong>Cache Flush 오버헤드</strong>가 성능 저하의 주범입니다.
+</Callout>
+
+---
+
+### 🔗 연관된 개념 (See Also)
+
+- [프로세스 상태 및 전이](/cs/os/process/process-state) : 문맥 교환이 일어나는 시점(Dispatch, Interrupt)을 다시 복습합니다.
+- **[스레드(Thread)의 구조와 원리 - 준비 중]** : 프로세스 단위의 무거운 문맥 교환 오버헤드를 줄이기 위해 등장한 '스레드 문맥 교환(Thread Context Switch)'의 차별점을 학습합니다.

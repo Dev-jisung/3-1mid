@@ -1,0 +1,51 @@
+import { Tabs, Callout, Alert } from "nextra/components";
+
+# 🖥️ 운영체제(OS) 개요 및 역할
+
+<Callout type="info">
+  **운영체제(OS)**는 컴퓨터 사용자와 하드웨어 사이에 중재자(Intermediary) 역할을
+  하는 프로그램의 집합입니다[cite: 121, 138].
+</Callout>
+
+## 1. 관점에 따른 운영체제
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
+  <div className="p-4 border rounded-lg shadow-sm">
+    ### 👤 사용자 관점 (사용자 인터페이스) 사용자가 컴퓨터를 손쉽게 사용할 수
+    있게 해주고, 편리한 컴퓨팅 환경을 제공합니다[cite: 139, 140]. * 프로그램
+    개발 및 실행[cite: 141]. * 입출력 장치 및 파일, 시스템 접근[cite: 141].
+  </div>
+  <div className="p-4 border rounded-lg shadow-sm">
+    ### ⚙️ 시스템 관점 (자원 관리자) 시스템 자원을 효율적으로 관리하고 할당하는
+    자원 관리자(Resource Manager) 역할을 수행합니다[cite: 123, 142, 143]. *
+    **하드웨어 자원:** CPU, RAM, Disk, Printer 등[cite: 125]. * **소프트웨어
+    자원:** Buffer, Message, Global variables 등[cite: 126].
+  </div>
+</div>
+
+> **💡 레스토랑 비유**
+> 레스토랑에서 손님이 주방에 들어가 직접 요리하지 않듯, 사용자는 하드웨어를 직접 조작하지 않고 웨이터(운영체제)를 통해 원하는 결과를 제공받습니다[cite: 110, 111, 112].
+
+## 2. 운영체제의 주요 목적
+
+운영체제는 크게 두 가지 목적을 가지고 설계됩니다[cite: 164].
+
+{/* 1. Tabs 부모 컴포넌트에 items 배열을 넘겨줍니다. */}
+
+<Tabs items={['편리성 (Convenience)', '효율성 (Efficiency)']}>
+  
+  {/* 2. Tabs.Tab 에서는 title을 빼도 됩니다. (순서대로 매칭됨) */}
+  <Tabs.Tab>
+    사용자가 프로그램을 개발하고 사용하는 데 편리한 환경을 제공합니다. 
+    * 예: Windows 탐색기 같은 GUI(Graphic User Interface) 환경.
+  </Tabs.Tab>
+  
+  <Tabs.Tab>
+    컴퓨터 하드웨어를 효율적으로 사용하여 시스템 성능과 생산성을 향상시킵니다. 
+    * **처리 능력(Throughput):** 시간당 작업 처리량 향상. 
+    * **신뢰도(Reliability):** 실패 없이 주어진 기능을 수행하는 능력 향상. 
+    * **응답 시간(Response Time):** 작업 의뢰 후 반응까지의 시간 단축. 
+    * **사용 가능도(Availability):** 고장/오류 발생 시에도 영향을 받지 않고 운영 가능한 능력 향상.
+  </Tabs.Tab>
+
+</Tabs>

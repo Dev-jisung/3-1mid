@@ -1,0 +1,48 @@
+import { Callout } from "nextra/components";
+
+# ⏳ 운영체제의 발전: 초기 시스템부터 SPOOLing까지
+
+## 1. 초기의 컴퓨터 (1940년대)
+
+1940년대의 초기 컴퓨터 시스템에는 운영체제가 존재하지 않았습니다[cite: 205, 958].
+
+- 개발자가 직접 기계어를 사용하여 모든 명령어를 코딩해야 했습니다[cite: 206, 207].
+- 하드디스크가 없었기 때문에 종이 테이프나 천공 카드(Punch card)를 사용했습니다[cite: 210, 211].
+- 콘솔(Front panel switch)에서 프로그램 수행을 직접 감시했습니다[cite: 208, 209].
+
+---
+
+## 2. 단순 일괄 처리 시스템 (1950년대)
+
+<Callout type="warning">
+  **발생한 문제점:** 작업 준비 시간(Job setup time)과 작업 철거 시간(Teardown
+  time) 등 작업 변환 시간(Job transition time)이 길어 **CPU가 쉬는 시간(Idle
+  time)**이 너무 많았습니다[cite: 243, 244, 246, 248, 257].
+</Callout>
+
+CPU의 이용도를 높이기 위해 유사한 작업들을 묶어서 한 번에 처리하는 **일괄 처리(Batch Processing)** 시스템이 등장했습니다[cite: 259, 262, 263].
+
+- **상주 모니터(Resident Monitor):** 하나의 작업에서 다음 작업으로 제어를 자동으로 넘겨주는 초보적인 형태의 운영체제입니다[cite: 297, 298]. 이를 통해 작업 처리 순서를 자동화했습니다[cite: 294, 295].
+- **작업 제어 카드(Job Control Cards):** 프로그램 종류, 작성자 등 현재 작업에 대한 내용을 간략하게 설명해 줍니다[cite: 300, 301].
+
+---
+
+## 3. Off-line 처리와 SPOOLing
+
+### Off-line Processing
+
+일괄 처리 시스템에서도 I/O 장치(카드 리더 등)의 기계적인 속도가 느려 메모리 적재 시간이 오래 걸렸고, 이로 인해 여전히 CPU가 쉬는 시간이 발생했습니다[cite: 327, 328, 329, 330].
+이를 해결하기 위해 느린 I/O 장치를 고속의 마그네틱 테이프(Magnetic Tape) 장치로 변경하여 CPU 유휴 시간을 줄였습니다[cite: 332, 334].
+
+### SPOOLing (Simultaneous Peripheral Operation On-Line)
+
+이후 하드디스크가 출현하며 순차 접근(Sequential-access)에서 임의 접근(Random access)이 가능해짐에 따라 SPOOLing 개념이 도입되었습니다[cite: 439, 440, 441]. 디스크를 대단위 버퍼(Buffer)로 활용하는 방식입니다[cite: 446].
+
+<details>
+  <summary>**💡 SPOOLing의 핵심 효과 (클릭해서 열기)**</summary>
+  하나의 작업이 CPU를 사용하는 동안, 동시에 다른 작업은 I/O를 수행하여 디스크에
+  데이터를 미리 적재(Overlap)할 수 있게 되었습니다[cite: 443, 444].
+</details>
+
+- **작업 풀(Job Pool):** 실행 준비가 되어 있지만 아직 메모리에 적재되지 못하고 하드디스크에 존재하는 여러 작업들의 모음입니다[cite: 448, 450, 451, 452].
+- **작업 스케줄링(Job Scheduling):** 작업 풀에 존재하는 작업들을 어떤 순서로 메모리에 적재할 것인가를 결정해 주는 프로그램입니다[cite: 454, 455].

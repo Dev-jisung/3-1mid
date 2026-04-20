@@ -1,0 +1,26 @@
+import { Callout } from 'nextra/components'
+
+# 확률론과 베이지안 통계 (Probability)
+
+데이터의 노이즈와 모델의 불확실성을 다루기 위해 확률론적 접근이 필수적입니다.
+
+## 1. 최대 우도 추정 (Maximum Likelihood Estimation, MLE)
+
+관측된 데이터가 주어졌을 때, 이 데이터를 가장 잘 설명하는 파라미터 $\theta$ 를 찾는 과정입니다. 보통 계산의 편의를 위해 Log-Likelihood를 최대화합니다.
+
+$$
+\hat{\theta}_{MLE} = \arg\max_{\theta} \sum_{i=1}^n \log P(x_i | \theta)
+$$
+
+## 2. 최대 사후 확률 (Maximum A Posteriori, MAP)
+
+MLE에 사전 정보(Prior) $P(\theta)$ 를 결합한 방식입니다. 훈련 데이터에 대한 과적합을 방지하는 수리적 근거가 됩니다.
+
+$$
+\hat{\theta}_{MAP} = \arg\max_{\theta} \log P(x | \theta) + \log P(\theta)
+$$
+
+<Callout type="warning">
+**정규화와 MAP의 관계** <br/>
+L2 규제(Ridge)는 가우시안 사전 분포를, L1 규제(Lasso)는 라플라스 사전 분포를 가정하는 베이지안 MAP 추정과 수학적으로 완벽하게 동일합니다.
+</Callout>

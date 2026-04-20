@@ -1,0 +1,67 @@
+# 🧮 그룹화(GroupBy) 및 고윳값 확인
+
+import { Callout } from "nextra/components";
+
+## 1. 그룹별 통계량 계산: `df.groupby().mean()`
+
+특정 범주형 변수(예: 반, 성별, 지역)를 기준으로 데이터를 묶어(Group) 그룹별 통계(평균, 합계 등)를 계산하는 함수입니다. SQL의 `GROUP BY`와 같습니다.
+
+```python copy
+import pandas as pd
+
+df = pd.DataFrame({
+    'class': ['A', 'A', 'B', 'B', 'C'],
+    'score': [90, 80, 85, 95, 70]
+})
+
+# 반(class)별 평균 점수 계산
+grouped_mean = df.groupby('class').mean()
+print(grouped_mean)
+```
+
+**[실행 결과]**
+| class | score (평균) |
+| :--- | :--- |
+| **A** | 85.0 |
+| **B** | 90.0 |
+| **C** | 70.0 |
+
+## 2. 여러 통계량 동시 계산: `aggregate()` 또는 `agg()`
+
+그룹화한 데이터에 대해 합계(sum), 평균(mean) 등 여러 개의 통계 함수를 한 번에 적용하고 싶을 때 리스트 형태로 묶어서 전달하는 함수입니다.
+
+```python copy
+grouped_agg = df.groupby('class').aggregate(['sum', 'mean'])
+print(grouped_agg)
+```
+
+**[실행 결과]**
+| class | score (sum) | score (mean) |
+| :--- | :--- | :--- |
+| **A** | 170 | 85.0 |
+| **B** | 180 | 90.0 |
+| **C** | 70 | 70.0 |
+
+## 3. 고윳값 및 개수 파악: `unique()`, `nunique()`, `value_counts()`
+
+특정 열에 어떤 종류의 데이터가 있는지, 종류는 몇 개인지, 각 항목이 몇 번씩 등장하는지 파악할 때 사용하는 EDA(탐색적 데이터 분석) 필수 함수 3대장입니다.
+
+```python copy
+# 1. 고윳값 종류 확인 (unique)
+print(df['class'].unique())
+# 출력: ['A' 'B' 'C']
+
+# 2. 고윳값의 종류 개수 확인 (nunique)
+print(df['class'].nunique())
+# 출력: 3
+
+# 3. 각 고윳값의 등장 빈도수 확인 (value_counts)
+print(df['class'].value_counts())
+```
+
+**[value_counts() 실행 결과]**
+| 항목 | 빈도수(개수) |
+| :--- | :--- |
+| **A** | 2 |
+| **B** | 2 |
+| **C** | 1 |

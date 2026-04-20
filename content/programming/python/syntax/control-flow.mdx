@@ -1,0 +1,61 @@
+import { Tabs, Callout } from "nextra/components";
+
+# 조건문 & 반복문 (Control Flow)
+
+파이썬의 흐름을 제어하는 조건문과 반복문의 핵심 문법을 정리합니다.
+
+## 1. 조건문 (if)
+
+```python
+money = 1300
+
+# if-else 구조
+if money >= 1200 and money < 3500:
+    print('버스를 탈 수 있습니다.') #
+else:
+    print('저금하자!') #
+
+# 그룹 자료형 내 원소 검사
+print(1 in [1, 2, 3])      # True
+print('i' not in 'Python') # True
+```
+
+<Callout type="info">
+  **pass 키워드**: 조건문에서 아무 실행도 하지 않고 넘어가야 할 때 사용합니다.
+</Callout>
+
+## 2. 반복문 (for & while)
+
+<Tabs items={["for 문", "while 문", "range()"]}>
+  <Tabs.Tab>
+    **for 반복문**
+
+    ```python
+    # 리스트 순회
+    for score in [90, 25, 67, 45, 93]:
+        if score > 60:
+            print("합격") #
+    ```
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    **while 반복문**
+
+    ```python
+    i = 0
+    while i < 5:
+        i += 1
+        print('*' * i) #
+    ```
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    **range 함수**
+
+    ```python
+    print(list(range(5)))        # [0, 1, 2, 3, 4]
+    print(list(range(5, 10)))    # [5, 6, 7, 8, 9]
+    ```
+
+  </Tabs.Tab>
+</Tabs>

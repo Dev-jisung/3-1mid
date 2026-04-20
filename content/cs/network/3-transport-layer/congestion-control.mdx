@@ -1,0 +1,31 @@
+import { Callout } from "nextra/components";
+import CongestionControl from "@/src/component/visualization/network/CongestionControl";
+
+# TCP 혼잡 제어 (Congestion Control)
+
+혼잡 제어는 **네트워크 전체의 혼잡 상태**를 파악하여 전송 속도를 조절하는 기술입니다.
+
+## 1. 핵심 알고리즘
+
+### 1.1 AIMD (Additive Increase, Multiplicative Decrease)
+혼잡이 없으면 서서히 늘리고(합 증가), 혼잡(손실)이 감지되면 과감하게 절반으로 줄입니다(곱 감소).
+
+### 1.2 Slow Start
+연결 초기에는 전송량을 1 MSS에서 시작하여 매 RTT마다 2배씩 **지수적으로 증가**시켜 네트워크 용량을 빠르게 탐색합니다.
+
+### 1.3 Congestion Avoidance
+임계치(`ssthresh`)에 도달하면 선형적으로 전송량을 증가시킵니다.
+
+### 1.4 Fast Retransmit / Recovery
+3개의 중복 ACK를 받으면 타임아웃을 기다리지 않고 즉시 재전송(Fast Retransmit)하고, 전송량을 급격히 줄이는 대신 적절히 유지하며 회복(Fast Recovery)합니다.
+
+---
+
+## 2. 알고리즘 비교 (Tahoe vs Reno)
+- **Tahoe**: 손실 발생 시 무조건 `cwnd=1`로 리셋하고 처음부터 다시 시작합니다.
+- **Reno**: 3중 ACK 손실 시 `cwnd`를 절반으로만 줄여 더 빠르게 복구합니다.
+
+### 시각화 학습
+아래 시뮬레이터에서 시간에 따른 혼잡 윈도우(`cwnd`)의 톱니 파형 변화를 관찰해 보세요.
+
+<CongestionControl />

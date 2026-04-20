@@ -1,0 +1,172 @@
+---
+title: 지도 학습(Supervised Learning) 워크플로우
+asIndexPage: true
+---
+
+import { Callout, Cards, Tabs, Steps } from "nextra/components";
+
+# 📘 지도 학습: 데이터에서 지능을 추출하는 공학적 여정
+
+지도 학습은 한마디로 **"문제(X)와 정답(y)이 세트로 있는 교과서를 컴퓨터에게 공부시키는 것"**입니다. 단순히 외우는 것이 아니라, 데이터 이면에 숨겨진 패턴을 파악하여 처음 보는 문제도 맞히게 하는 것이 핵심입니다.
+
+<Callout type="info" emoji="💡">
+  **아키텍처적 통찰: '일반화(Generalizability)'의 확보** 머신러닝 모델의 성공
+  여부는 학습 데이터를 얼마나 잘 외웠느냐가 아니라, 한 번도 보지 못한
+  데이터(Test Data)에 대해 얼마나 유연하게 대응하느냐에 달려 있습니다. 이는
+  '암기'와 '이해'의 차이와 같습니다.
+</Callout>
+
+<div className="p-5 border-l-4 border-indigo-500 bg-indigo-50/50 dark:bg-indigo-900/20 rounded-r-lg shadow-sm my-6 break-keep leading-relaxed">
+  <h4 className="font-bold text-indigo-700 dark:text-indigo-400 mb-2">
+    실생활 비유: 해설지가 포함된 기출문제집
+  </h4>
+  <p className="text-sm text-foreground">
+    지도 학습은 해설지가 포함된 문제집을 풀며 원리를 깨우치는 수험생과 같습니다.
+    수험생(모델)은 문제(Feature)와 해설(Label)을 대조하며 규칙을 찾고, 이후 실전
+    시험장(Test)에서 해설지 없이 문제만 보고도 정답을 유추할 수 있도록 훈련하는
+    것이 최종 목표입니다.
+  </p>
+</div>
+
+---
+
+## 1. 타이타닉 생존자 예측: 이론과 실습의 통합
+
+이론과 실습은 분리될 수 없습니다. 머신러닝의 표준 절차를 **타이타닉 생존자 예측(Titanic Survival Prediction)** 문제에 적용하여, 단계별 이론과 실제 코드를 함께 살펴보겠습니다.
+
+<Steps>
+
+### 1. 데이터셋 준비 (Dataset Preparation)
+
+분석 목적에 따라 피처(Feature)와 목표 변수(Target)를 정의합니다. 타이타닉 데이터에서는 승객의 정보(성별, 나이, 운임 등)가 피처가 되고, 생존 여부(0 또는 1)가 목표 변수가 됩니다.
+
+```python
+import pandas as pd
+import seaborn as sns
+
+# 1. 데이터 로드 (Seaborn에서 제공하는 타이타닉 데이터셋 활용)
+titanic = sns.load_dataset('titanic')
+
+# 필요한 특성(Feature)만 선택
+features = ['pclass', 'sex', 'age', 'fare']
+X = titanic[features]
+y = titanic['survived'] # 목표 변수(Target): 생존 여부
+```
+
+### 2. 데이터 전처리 (Preprocessing)
+
+현실의 데이터는 완벽하지 않습니다. 비어있는 값(결측치)을 채우고, 컴퓨터가 연산할 수 있도록 문자열을 숫자로 변환(인코딩)해야 합니다.
+
+<Callout type="warning" emoji="⚠️">
+  **전처리의 치명성** 수학적 행렬 연산을 수행하는 머신러닝 모델은
+  '문자(String)'나 '비어있는 값(NaN)'을 처리하지 못합니다. 전처리를 누락하면
+  모델 학습 단계에서 즉시 타입 에러(TypeError)가 발생합니다.
+</Callout>
+
+```python
+# 2. 결측치 처리
+# 'age'의 빈 값을 전체 승객의 평균 나이로 대체
+X = X.copy() # SettingWithCopyWarning 방지
+X['age'] = X['age'].fillna(X['age'].mean())
+
+# 3. 범주형 데이터 수치화 (인코딩)
+# 성별('sex') 문자열을 연산 가능한 숫자로 변환 (남성=0, 여성=1)
+X['sex'] = X['sex'].map({'male': 0, 'female': 1})
+```
+
+### 3. 데이터셋 분할 (Data Splitting)
+
+모델의 '진짜 실력(일반화 성능)'을 평가하기 위해, 전체 데이터를 **학습용(Train)**과 **테스트용(Test)**으로 나눕니다. 테스트 데이터는 최종 평가 전까지 절대 모델에 노출시키지 않습니다.
+
+```python
+from sklearn.model_selection import train_test_split
+
+# 4. 학습/테스트 데이터 분할 (8:2 비율)
+# random_state를 고정하여 매번 동일하게 분할되도록 설정
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+print(f"학습용 데이터: {len(X_train)}개, 테스트용 데이터: {len(X_test)}개")
+```
+
+### 4. 모델 선택 및 학습 (Training)
+
+알고리즘을 선택하고, 준비된 학습 데이터를 주입하여 규칙을 찾게 합니다. 여기서는 스무고개 방식으로 질문을 던지며 분류하는 **결정 트리(Decision Tree)** 모델을 사용합니다.
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+
+# 5. 모델 인스턴스 생성 (최대 깊이를 3으로 제한하여 과적합 방지)
+model = DecisionTreeClassifier(max_depth=3, random_state=42)
+
+# 6. 모델 학습 (문제와 정답을 함께 주고 규칙을 찾게 함)
+model.fit(X_train, y_train)
+```
+
+### 5. 예측 및 평가 (Prediction & Evaluation)
+
+학습된 모델에 테스트 문제(`X_test`)만 주고 정답을 예측하게 한 뒤, 실제 정답(`y_test`)과 비교하여 성능(정확도)을 채점합니다.
+
+```python
+from sklearn.metrics import accuracy_score
+
+# 7. 예측 수행 (해설지 없이 문제만 보고 답안 작성)
+predictions = model.predict(X_test)
+
+# 8. 최종 채점 (정확도 계산)
+accuracy = accuracy_score(y_test, predictions)
+print(f"타이타닉 생존 예측 정확도: {accuracy * 100:.2f}%")
+```
+
+</Steps>
+
+---
+
+## 2. 주요 개념 심화 Q&A
+
+<div className="grid gap-4 mt-6">
+<div className="p-5 border-l-4 border-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/20 rounded-r-lg shadow-sm break-keep leading-relaxed">
+<h4 className="font-bold text-emerald-700 dark:text-emerald-400 mb-2">Q. <code>max_depth</code> 같은 설정(하이퍼파라미터)은 왜 하나요?</h4>
+<p className="text-sm text-foreground">너무 깊게 파고들면 데이터의 사소한 노이즈나 예외 케이스까지 전부 외워버리는 <strong>과적합(Overfitting)</strong>이 발생합니다. 적당한 선에서 핵심 규칙만 찾도록 제한을 두어, 처음 보는 데이터에도 유연하게 대응하게 만드는 최적화 과정입니다.</p>
+</div>
+
+<div className="p-5 border-l-4 border-amber-500 bg-amber-50/50 dark:bg-amber-900/20 rounded-r-lg shadow-sm break-keep leading-relaxed">
+  <h4 className="font-bold text-amber-700 dark:text-amber-400 mb-2">
+    Q. 검증 데이터(Validation)는 왜 별도로 필요한가요?
+  </h4>
+  <p className="text-sm text-foreground">
+    테스트 데이터로 계속 모델의 성능을 확인하며 파라미터를 수정하면, 결국{" "}
+    <strong>"테스트 데이터에만 편향된 모델"</strong>이 되어버립니다. 따라서 학습
+    도중 모의고사를 치르기 위한 별도의 검증 데이터셋이나 교차 검증(Cross
+    Validation) 기법을 활용해야 합니다.
+  </p>
+</div>
+
+<div className="p-5 border-l-4 border-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-r-lg shadow-sm break-keep leading-relaxed">
+<h4 className="font-bold text-blue-700 dark:text-blue-400 mb-2">Q. 왜 X는 대문자고 y는 소문자인가요?</h4>
+<p className="text-sm text-foreground">수학적 관례를 따릅니다. <strong>X</strong>는 여러 특징(성별, 나이, 운임 등)을 2차원 형태로 가진 <strong>행렬(Matrix)</strong>이고, <strong>y</strong>는 생존 여부라는 하나의 결과값으로만 이루어진 1차원 <strong>벡터(Vector)</strong>이기 때문입니다.</p>
+</div>
+</div>
+
+---
+
+## 🔗 연관 학습 문서
+
+<Cards mt={6}>
+  <Cards.Card
+    title="분류 분석(Classification) 깊게 파기"
+    href="/machine-learning/supervised/classification"
+    arrow={true}
+  />
+  <Cards.Card
+    title="회귀 분석(Regression) 알고리즘"
+    href="/machine-learning/supervised/regression"
+    arrow={true}
+  />
+  <Cards.Card
+    title="비지도 학습(Unsupervised) 개요"
+    href="/machine-learning/unsupervised"
+    arrow={true}
+  />
+</Cards>

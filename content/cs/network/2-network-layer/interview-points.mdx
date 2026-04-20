@@ -1,0 +1,28 @@
+import { Callout } from "nextra/components";
+
+# 네트워크 계층 면접 핵심 가이드
+
+L3와 관련된 주요 면접 질문과 기술적 핵심 포인트를 정리합니다.
+
+<Callout type="info">
+**Q: IPv6 헤더에서 체크섬이 빠진 공학적 이유는?**
+A: L2의 CRC와 L4의 체크섬으로 무결성이 충분히 보장되기 때문입니다. 매 홉마다 TTL이 바뀌어 체크섬을 재계산해야 했던 IPv4의 오버헤드를 줄여 라우터의 처리 성능을 극대화했습니다.
+</Callout>
+
+<Callout type="info">
+**Q: OSPF와 RIP의 근본적인 차이는?**
+A: OSPF는 지도를 보고 최단 거리를 찾는 **Link-State** 방식(Dijkstra)이며, RIP은 이웃이 알려주는 방향과 거리만 믿고 가는 **Distance-Vector** 방식(Bellman-Ford)입니다. OSPF가 훨씬 더 빠르고 정확하며 대규모 네트워크에 적합합니다.
+</Callout>
+
+<Callout type="info">
+**Q: 서브네팅을 하는 이유는 무엇인가요?**
+A: 브로드캐스트 영역을 쪼개어 불필요한 트래픽을 차단하고, 한정된 IPv4 주소 공간을 낭비 없이 효율적으로 관리하기 위해서입니다.
+</Callout>
+
+---
+
+## 핵심 체크리스트
+- [ ] IPv4 헤더 각 필드의 역할 (특히 TTL)
+- [ ] CIDR 표기법과 서브넷 계산법
+- [ ] 단편화(Fragmentation)가 발생하는 이유와 IPv6에서의 처리 방식
+- [ ] NAT의 동작 원리와 End-to-End 원칙 위배의 의미

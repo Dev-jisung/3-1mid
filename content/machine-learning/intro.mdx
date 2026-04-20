@@ -1,0 +1,163 @@
+---
+title: 머신러닝 (Machine Learning) 개론 및 로드맵
+description: 기계학습의 근본적인 패러다임 전환을 이해하고, 전체 학습 파이프라인과 로드맵을 조망합니다.
+asIndexPage: true
+---
+
+import { Callout, Cards } from "nextra/components";
+
+<div className="break-keep leading-relaxed">
+  머신러닝(Machine Learning)은 주어진 데이터를 기반으로 시스템 스스로 패턴을
+  학습하여, 새로운 데이터에 대한 <strong>예측(Prediction)</strong> 또는{" "}
+  <strong>의사결정(Decision Making)</strong>을 수행하도록 모델링하는 컴퓨터
+  과학의 하위 분야이다.
+  <br />이 문서는 기계학습 모듈형 교과의 전체 커리큘럼을 조망하고, 인공지능을
+  구현하는 공학적 파이프라인의 뼈대를 확립하기 위해 작성되었다.
+</div>
+
+## 1. 패러다임의 전환 (Paradigm Shift)
+
+<div className="break-keep leading-relaxed">
+  폰 노이만 아키텍처(Von Neumann Architecture) 기반의 전통적인 소프트웨어
+  엔지니어링과 머신러닝은 문제를 해결하는 접근 방식 자체가 본질적으로 다르다.
+  이를 <strong>규칙 기반(Rule-based)</strong>과{" "}
+  <strong>데이터 기반(Data-driven)</strong>의 차이로 정의한다.
+</div>
+
+```mermaid
+graph LR
+    subgraph 전통적인 프로그래밍 (Classic Programming)
+    A[입력 데이터] --> C((알고리즘 / 규칙))
+    B[명시적 규칙] --> C
+    C --> D[결과값 도출]
+    end
+
+    subgraph 머신러닝 (Machine Learning)
+    E[입력 데이터] --> G((머신러닝 모델))
+    F[정답 데이터] --> G
+    G --> H[숨겨진 규칙/패턴 학습]
+    H -.새로운 데이터 적용.-> I[예측값 도출]
+    end
+```
+
+<div className="break-keep leading-relaxed">
+  <ul>
+    <li>
+      <strong>전통적 프로그래밍:</strong> 개발자가 직접 "A 조건이면 B를
+      수행하라"는 제어 흐름(Control Flow)을 명시적으로 작성한다. (예: 정렬
+      알고리즘, 조건문 트리)
+    </li>
+    <li>
+      <strong>머신러닝:</strong> 입력 데이터와 그에 상응하는 결과(정답)를
+      컴퓨터에 주면, 컴퓨터가 그 사이의{" "}
+      <strong>상관관계(Correlation) 및 가중치(Weight)</strong>를 스스로 찾아내어
+      함수(Function)를 근사(Approximation)한다.
+    </li>
+  </ul>
+</div>
+
+<Callout type="info" emoji="💡">
+  실무에서 머신러닝을 도입할 때 가장 먼저 고민해야 할 부분은 "이 문제가 과연
+  하드코딩된 규칙으로 해결 불가능한가?"를 따져보는 것입니다. 무조건적인 AI
+  도입보다는, 명시적인 조건문(if-else)으로 정의하기 어려울 만큼{" "}
+  <strong>변수가 방대하고 비선형적인 도메인</strong>(예: 이미지 인식, 자연어
+  처리, 복잡한 추천 시스템)에 머신러닝을 적용해 보세요!
+</Callout>
+
+## 2. 머신러닝의 공학적 파이프라인 (ML Pipeline)
+
+<div className="break-keep leading-relaxed">
+  실제 현업과 본 강의의 프로젝트에서 수행하게 될 머신러닝 파이프라인은 다음과
+  같은 생명주기(Lifecycle)를 거친다. 각 단계는 독립적이지 않으며, 성능 향상을
+  위해 지속적으로 순환(Iteration)하는 구조를 가진다.
+</div>
+
+<div className="break-keep leading-relaxed mt-4">
+  <ol>
+    <li>
+      <strong>데이터 수집 및 전처리 (Data Collection & Preprocessing):</strong>{" "}
+      Pandas, Numpy를 활용하여 결측치를 제거하고 스케일링을 수행한다.
+    </li>
+    <li>
+      <strong>탐색적 데이터 분석 (EDA):</strong> Matplotlib, Seaborn을 통해
+      데이터의 분포와 특징(Feature) 간의 상관관계를 시각화한다.
+    </li>
+    <li>
+      <strong>모델 훈련 및 하이퍼파라미터 튜닝:</strong> Scikit-learn을 이용해
+      지도/비지도 학습 모델을 구축하고 최적의 파라미터를 탐색한다.
+    </li>
+    <li>
+      <strong>모델 평가 (Evaluation):</strong> 훈련에 사용되지 않은
+      검증(Validation)/테스트(Test) 데이터를 통해 모델의{" "}
+      <strong>일반화 성능(Generalization Performance)</strong>을 측정한다.
+    </li>
+  </ol>
+</div>
+
+<Callout type="warning" emoji="⚠️">
+  <strong>[심화 인사이트] Data Locality와 메모리 계층 구조</strong>
+  <br />
+  순수 파이썬의 리스트(List) 대신 Numpy나 Pandas를 사용하는 근본적인 이유는{" "}
+  <strong>메모리 연속성(Contiguous Memory)</strong> 때문입니다. 파이썬 리스트는
+  객체의 메모리 주소를 가리키는 포인터 배열이므로 메모리가 파편화되어 CPU 캐시
+  히트율(Cache Hit Rate)이 떨어집니다. 반면 Numpy는 C 배열처럼 메모리에
+  연속적으로 할당되므로, SIMD(Single Instruction Multiple Data) 연산 및 캐시
+  효율이 극대화되어 압도적인 연산 속도를 보장합니다.
+</Callout>
+
+## 3. 학습 커리큘럼 로드맵
+
+<div className="break-keep leading-relaxed">
+  본 교과는 파이썬 기초부터 딥러닝으로 나아가기 전 단계인 전통적
+  머신러닝(Traditional ML) 알고리즘을 깊이 있게 탐구한다.
+</div>
+
+<Cards>
+  <Cards.Card
+    title="[1주차] 파이썬 & ML 기초"
+    href="/machine-learning/week-01"
+  />
+  <Cards.Card
+    title="[2주차] 데이터 전처리와 EDA"
+    href="/machine-learning/week-02"
+  />
+  <Cards.Card
+    title="[3주차] 지도학습: 분류와 회귀"
+    href="/machine-learning/week-03"
+  />
+  <Cards.Card
+    title="[4주차] 앙상블 기법 & 모델 최적화"
+    href="/machine-learning/week-04"
+  />
+</Cards>
+
+### 🔗 연관된 개념 (See Also)
+
+<div className="break-keep leading-relaxed">
+  <ul>
+    <li>
+      <a
+        href="/cs/computer-architecture/simd"
+        className="text-blue-500 hover:underline"
+      >
+        SIMD와 벡터 연산 (Vectorization)
+      </a>
+    </li>
+    <li>
+      <a
+        href="/cs/os/memory-management"
+        className="text-blue-500 hover:underline"
+      >
+        OS 메모리 계층 구조와 캐시 메모리
+      </a>
+    </li>
+    <li>
+      <a
+        href="/programming/python/pandas/index"
+        className="text-blue-500 hover:underline"
+      >
+        Pandas 데이터프레임 구조 분석
+      </a>
+    </li>
+  </ul>
+</div>

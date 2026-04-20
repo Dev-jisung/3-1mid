@@ -1,0 +1,52 @@
+import { Tabs, Callout } from "nextra/components";
+
+# 함수 (Functions)
+
+코드의 재사용성을 높이기 위한 사용자 정의 함수와 파이썬 내장 함수를 정리합니다.
+
+## 1. 사용자 정의 함수
+
+<Tabs items={["기본 정의", "가변 인자", "Lambda"]}>
+  <Tabs.Tab>
+    ```python
+    def sum1(a, b):
+        return a + b #
+
+    print(sum1(3, 5)) # 8
+    ```
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    ```python
+    def sum_all(*args):
+        x = 0
+        for i in args:
+            x += i
+        return x #
+
+    print(sum_all(1, 2, 3, 4, 5)) # 15
+    ```
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    ```python
+    # 익명 함수
+    sum_lambda = lambda a, b: a + b #
+    print(sum_lambda(3, 5)) # 8
+    ```
+  </Tabs.Tab>
+</Tabs>
+
+## 2. 자주 사용하는 내장 함수
+
+| 함수        | 설명                | 예시                              |
+| :---------- | :------------------ | :-------------------------------- |
+| `abs(x)`    | 절대값 반환         | `abs(-3.5)` → `3.5`               |
+| `len(x)`    | 길이/원소 개수 반환 | `len('Python')` → `6`             |
+| `type(x)`   | 자료형 확인         | `type("abc")` → `<class 'str'>`   |
+| `sorted(x)` | 정렬된 리스트 반환  | `sorted([3, 1, 2])` → `[1, 2, 3]` |
+
+<Callout type="warning">
+  **input() 주의**: `input()`으로 받은 값은 항상 **문자열(String)** 타입입니다.
+  연산하려면 `int()` 등으로 형변환이 필요합니다.
+</Callout>

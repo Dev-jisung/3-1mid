@@ -1,0 +1,27 @@
+import { Callout, Steps } from "nextra/components";
+
+# 네트워크 계층 보조 프로토콜: NAT, DHCP, ICMP
+
+IP 전송을 보완하고 관리하기 위한 주요 서비스 프로토콜들입니다.
+
+## 1. NAT (Network Address Translation)
+사설 IP 주소를 공인 IP 주소로 변환하여 주소 고갈 문제를 해결합니다.
+- **PAT (Port Address Translation)**: 하나의 공인 IP에 여러 포트를 매핑하여 수많은 내부 장비를 수용합니다.
+
+## 2. DHCP (Dynamic Host Configuration Protocol)
+장비에 IP 주소, 서브넷 마스크, 게이트웨이 등을 자동으로 할당합니다.
+<Steps>
+1. **Discover**: 클라이언트가 서버 찾기
+2. **Offer**: 서버가 IP 제안
+3. **Request**: 클라이언트가 수락
+4. **ACK**: 서버가 최종 할당
+</Steps>
+
+## 3. ICMP (Internet Control Message Protocol)
+네트워크 상의 에러 보고와 진단을 담당합니다.
+- **ping**: 도달 가능성 테스트
+- **traceroute**: 경로상의 라우터 추적 (TTL 만료 메시지 활용)
+
+<Callout type="info">
+  `traceroute`는 TTL을 1부터 증가시키며 패킷을 보내어, 각 라우터가 보내는 "Time Exceeded" ICMP 메시지를 통해 경로를 파악합니다.
+</Callout>

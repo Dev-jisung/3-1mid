@@ -1,0 +1,5 @@
+{
+  "linear-regression": "선형 회귀",
+  "logistic-regression": "로지스틱 회귀",
+  "regularization": "일반화 및 정규화"
+}

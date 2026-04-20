@@ -1,0 +1,57 @@
+import HistoryArchitecture from '@/src/component/visualization/os/HistoryArchitecture'
+import JobSimulator from '@/src/component/visualization/os/JobSimulator'
+
+# History of Operating Systems
+
+운영체제는 하드웨어의 한계를 극복하고 사용자의 편의성을 증대시키기 위해 진화해 왔습니다.
+
+---
+
+## 1. 초기 시스템과 일괄 처리 (Batch Processing)
+
+초기 컴퓨터는 매우 고가였으며, 한 번에 하나의 작업(Job)만 수동으로 적재하여 실행했습니다.
+
+### 온라인 vs 오프라인 처리
+- **온라인 (On-line)**: CPU가 느린 입력 장치(Card Reader)와 직접 연결되어 입력을 기다리는 방식입니다. CPU의 낭비가 심했습니다.
+- **오프라인 (Off-line)**: 중간에 마그네틱 테이프(Magnetic Tape)를 두어, 미리 데이터를 옮겨놓고 CPU는 테이프에서 직접 빠르게 읽어 처리하는 방식입니다.
+
+### 상주 모니터 (Resident Monitor)
+현대 운영체제의 조상 격으로, 사람 대신 프로그램을 교체해주기 위해 메모리에 항상 상주하던 초기 형태의 소프트웨어입니다.
+
+---
+
+## 2. 스풀링과 버퍼링 (Spooling & Buffering)
+
+하드웨어와 입출력 장치 사이의 압도적인 속도 차이를 극복하기 위해 두 가지 기술이 탄생했습니다.
+
+<HistoryArchitecture />
+
+- **스풀링 (Spooling)**: 'Simultaneous Peripheral Operation On-Line'의 약자로, 입출력 데이터를 직접 보지 않고 디스크에 미리 옮겨두는 방식입니다.
+- **버퍼링 (Buffering)**: 입출력 장치의 느린 속도를 보완하기 위해 주기억장치(RAM)의 일부를 임시 저장 공간으로 사용하는 기법입니다.
+
+---
+
+## 3. 멀티프로그래밍 vs 멀티프로세싱
+
+| 기술 | 핵심 개념 | 주요 목표 |
+| :--- | :--- | :--- |
+| **멀티프로그래밍** | 메모리에 여러 작업을 적재하여 CPU가 쉬지 않게 함 | CPU 이용률 극대화 |
+| **멀티프로세싱** | 여러 개의 CPU(Processor)를 사용하여 병렬 처리 | 처리량(Throughput) 증대 |
+
+> [!IMPORTANT]
+> **멀티프로그래밍**에서는 어떤 작업이 입출력을 위해 대기하면, CPU는 즉시 다른 작업으로 넘어가 작업 공백을 메꿉니다.
+
+---
+
+## 4. 시스템 발전사별 작업 시뮬레이션
+
+시대별 운영체제가 작업을 어떻게 처리했는지 직접 작업을 추가하여 성능과 효율을 비교해 보세요.
+
+<JobSimulator />
+
+---
+
+## 5. 시분할 시스템 (Time-sharing System)
+
+> [!NOTE]
+> 기술이 발전함에 따라 운영체제는 단순히 **"빨리 끝내는 것(Throughput)"**에서 사용자가 **"빨리 반응을 받는 것(Response Time)"**으로 그 목적이 고도화되었습니다.

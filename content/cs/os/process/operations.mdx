@@ -1,0 +1,157 @@
+---
+title: "프로세스 생성과 종료"
+description: "fork, exec, wait 시스템 콜을 통한 프로세스의 계층적 생성 및 수거 과정, 그리고 좀비/고아 프로세스의 원리를 분석합니다."
+---
+
+import { Callout, Cards, Tabs, Steps } from "nextra/components";
+import { GitFork, Replace, Skull, Baby } from "lucide-react";
+
+## 1. 프로세스의 계층 구조 (Process Hierarchy)
+
+대부분의 운영체제에서 프로세스는 독립적으로 무에서 유로 창조되지 않는다. 시스템 부팅 시 실행되는 최초의 프로세스(Unix 계열의 `init` 또는 `systemd`, PID 1)를 제외한 모든 프로세스는 **기존 프로세스가 자신을 복제하여 새로운 프로세스를 생성**하는 방식으로 만들어진다.
+
+이로 인해 시스템 내의 모든 프로세스는 부모-자식 관계를 맺으며 거대한 **트리(Tree) 계층 구조**를 형성한다.
+
+<div className="flex gap-4 items-center mb-6 break-keep leading-relaxed bg-neutral-100 dark:bg-neutral-800 p-4 rounded-lg">
+  <div className="animate-bounce">
+    <GitFork className="w-8 h-8 text-green-500" />
+  </div>
+  <div>
+    <strong>[직관적 비유] 세포 분열과 영혼 교체 (직업 변경)</strong>
+    <br />
+    유닉스의 프로세스 생성은 생물학적 <strong>'세포 분열(fork)'</strong>과 매우
+    흡사하다. 부모 세포가 자신과 똑같은 DNA(메모리)를 가진 자식 세포를 낳는다.
+    하지만 자식이 부모와 똑같은 일만 할 수는 없으므로, 자식 세포는 자신의 뇌
+    구조를 완전히 새로운 지식으로 덮어씌워 <strong>'새로운 직업(exec)'</strong>
+    을 갖게 된다.
+  </div>
+</div>
+
+---
+
+## 2. 프로세스 제어 시스템 콜 (System Call)
+
+프로세스의 생성, 실행, 종료를 제어하는 핵심 시스템 콜은 `fork()`, `exec()`, `wait()`, `exit()` 4가지이다. 왜 프로세스 생성(`fork`)과 새 프로그램 적재(`exec`)를 하나의 명령어로 만들지 않고 둘로 나누었는지(Why) 그 공학적 설계 의도를 이해하는 것이 중요하다.
+
+### 핵심 시스템 콜 분석
+
+<Tabs items={["fork()", "exec()", "wait() & exit()"]}>
+  <Tabs.Tab>
+    <strong>fork(): 프로세스 복제</strong>
+    <br />
+    부모 프로세스의 메모리 공간(Text, Data, Heap, Stack)과 PCB를 그대로 복사하여
+    자식 프로세스를 생성한다.
+    <br />- <strong>반환값의 마법:</strong> `fork()`는 한 번 호출되지만{" "}
+    <strong>두 번 반환</strong>된다. 부모 프로세스에게는 생성된 자식의
+    PID(양수)를 반환하고, 자식 프로세스에게는 `0`을 반환한다. 이를 통해 하나의
+    코드 블록 내에서 부모와 자식의 실행 흐름을 분기(Branch)할 수 있다.
+    <br />- <strong>효율성 (COW):</strong> 현대 OS는 복사 오버헤드를 줄이기 위해{" "}
+    <strong>Copy-On-Write(COW)</strong> 기법을 사용한다. 즉, 처음에는 메모리를
+    공유하다가 내용이 수정될 때만 물리적인 복사를 수행한다.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    <strong>exec(): 프로그램 덮어쓰기</strong>
+    <br />
+    자신의 메모리 공간을 새로운 프로그램의 코드로 완전히 덮어씌우는 명령어다.
+    <br />- 호출이 성공하면 기존 프로그램의 Text, Data, Heap, Stack은 모두
+    날아가고 <strong>새로운 프로그램의 첫 줄(main 함수)부터 실행</strong>된다.
+    <br />- 프로세스의 영혼은 바뀌지만, 껍데기인{" "}
+    <strong>PID(프로세스 ID)는 변하지 않는다.</strong>
+    <br />- `fork`와 `exec`를 분리함으로써, 자식 프로세스가 `exec`를 하기 전에
+    부모로부터 상속받은 파일 디스크립터나 환경 변수를 조작할 수 있는 유연성을
+    확보하게 된다.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    <strong>exit()과 wait(): 프로세스 소멸과 수거</strong>
+    <br />- <strong>exit():</strong> 프로세스가 OS에게 자신이 모든 작업을
+    마쳤음을 알리며 종료를 요청한다. 할당된 메모리와 자원이 반환된다.
+    <br />- <strong>wait():</strong> 부모 프로세스가 호출하며, 자식 프로세스가
+    종료될 때까지 <strong>자신의 실행을 멈추고 대기(Blocked)</strong>한다.
+    자식이 `exit()`을 호출하면, 부모는 자식의 종료 상태(Exit Status)를 수거하고
+    남은 흔적(PCB)을 완전히 지운다.
+  </Tabs.Tab>
+</Tabs>
+
+### C 코드로 보는 프로세스 제어
+
+실제 현업과 전공 수업에서 다루는 표준적인 `fork()`와 `exec()`의 사용 패턴이다.
+
+```c filename="process_control.c" {9-10, 14, 19}
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    pid_t pid = fork(); // 1. 프로세스 복제 (이 지점부터 프로세스가 2개로 갈라짐)
+
+    if (pid < 0) {
+        fprintf(stderr, "Fork Failed\n");
+        return 1;
+    }
+    else if (pid == 0) {
+        // 2. 자식 프로세스 실행 흐름 (pid가 0)
+        printf("I am the child process.\n");
+        execlp("/bin/ls", "ls", NULL); // 3. 자신의 몸을 'ls' 명령어로 덮어씌움
+        printf("This line will never be executed.\n"); // exec 성공 시 실행되지 않음
+    }
+    else {
+        // 4. 부모 프로세스 실행 흐름 (pid > 0)
+        printf("I am the parent process. Waiting for child...\n");
+        wait(NULL); // 5. 자식이 끝날 때까지 대기
+        printf("Child Complete.\n");
+    }
+    return 0;
+}
+```
+
+---
+
+## 3. 프로세스의 비정상적 상태 (좀비와 고아)
+
+부모 프로세스와 자식 프로세스는 독립적으로 스케줄링되므로, 누가 먼저 실행되고 누가 먼저 끝날지(비동기성) 알 수 없다. 이 타이밍의 엇갈림 때문에 두 가지 특수한 프로세스 상태가 발생할 수 있다.
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <Skull className="w-5 h-5 text-rose-500" />
+      </div>
+      <strong className="text-lg text-neutral-900 dark:text-neutral-100">좀비 프로세스 (Zombie Process)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      <strong>정의:</strong> 자식은 <code>exit()</code>을 호출하여 죽었는데, 부모가 아직 <code>wait()</code>을 호출하지 않아 <strong>시스템(PCB)에 종료 상태가 남아있는 프로세스.</strong><br/><br/>
+      <strong>문제점:</strong> 이미 메모리는 반납했지만, 프로세스 테이블의 슬롯(PID)을 계속 차지하고 있어 시스템 자원이 고갈될 수 있다.
+    </div>
+  </div>
+
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <Baby className="w-5 h-5 text-indigo-500" />
+      </div>
+      <strong className="text-lg text-neutral-900 dark:text-neutral-100">고아 프로세스 (Orphan Process)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      <strong>정의:</strong> 자식이 아직 한창 실행 중인데, 부모 프로세스가 먼저 종료(Die)되어 <strong>부모를 잃어버린 프로세스.</strong><br/><br/>
+      <strong>해결책:</strong> 운영체제는 고아 프로세스를 방치하지 않고, 루트 프로세스인 <code>init</code> (PID 1)에게 입양시킨다. 나중에 <code>init</code>이 수거한다.
+    </div>
+  </div>
+</div>
+
+<Callout type="warning" emoji="🔥">
+  <strong>[면접 및 실무 핵심] 데몬 프로세스(Daemon Process)의 탄생 비밀</strong>
+  <br />
+  우리가 흔히 백그라운드에서 묵묵히 돌아가는 서버 프로그램(예: Nginx, MySQL)을
+  데몬(Daemon)이라고 부릅니다. 이 데몬을 만드는 핵심 테크닉이 바로{" "}
+  <strong>'의도적으로 고아 프로세스 만들기'</strong>입니다. 부모
+  프로세스(터미널)에서 `fork()`로 자식을 낳은 뒤 부모만 바로 종료시켜버리면,
+  자식은 `init` 프로세스의 입양아가 되어 터미널 창을 닫아도 죽지 않고
+  백그라운드에서 영원히 실행되는 데몬이 됩니다.
+</Callout>
+
+---
+
+### 🔗 연관된 개념 (See Also)
+
+- [프로세스 상태 및 전이](/cs/os/process/process-state) : `fork()`가 호출되면 New 상태가 되고, `wait()`으로 수거되어야 Terminated 상태가 완결됨을 연결하여 복습해 보세요.
+- **[IPC (프로세스 간 통신) - 다음 장]** : `fork()`로 분리된 부모와 자식은 이제 완전히 남남이 되어 메모리를 공유하지 않습니다. 이들이 데이터를 주고받으려면 어떻게 해야 할지 다음 장에서 학습합니다.

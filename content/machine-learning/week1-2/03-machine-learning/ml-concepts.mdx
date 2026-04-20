@@ -1,0 +1,175 @@
+---
+title: 머신러닝 - 패러다임의 전환과 학습 방법론
+description: 전통적 프로그래밍과 기계학습의 차이를 이해하고, 지도/비지도/강화/자기지도 학습의 특징과 실습 데이터셋을 완벽히 매칭합니다.
+---
+
+import { Callout, Cards, Tabs } from "nextra/components";
+
+<div className="break-keep leading-relaxed">
+  인공지능을 구현하는 가장 강력한 방법론인 머신러닝(Machine Learning)은
+  소프트웨어 엔지니어링의 본질적인 패러다임을{" "}
+  <strong>규칙 기반(Rule-based)</strong>에서{" "}
+  <strong>데이터 기반(Data-driven)</strong>으로 전환시켰다.
+  <br />이 문서는 기계학습의 근본적인 목적론과 학습에 사용되는 4가지 주요
+  패러다임을 공학적 관점에서 딥다이브한다.
+</div>
+
+## 1. 패러다임의 전환: "규칙을 찾게 하라"
+
+<div className="break-keep leading-relaxed">
+  전통적인 프로그래밍은 개발자가 직접 명시적인 조건문(if-else)을 하드코딩하여
+  입력 데이터를 처리한다. 하지만 스팸 메일 필터링이나 이미지 인식처럼 변수가
+  무한에 가까운 도메인에서는 인간이 모든 규칙을 작성하는 것이 불가능하다.
+</div>
+
+{/* 패러다임 전환 시각화 (HTML/Tailwind) */}
+
+<div className="flex flex-col md:flex-row gap-6 my-8">
+  <div className="flex-1 bg-white border border-gray-300 rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-gray-100 text-gray-800 font-bold p-3 border-b border-gray-300 text-center">전통적 프로그래밍 (Classic)</div>
+    <div className="p-5 flex flex-col items-center gap-3">
+      <div className="flex gap-4">
+        <div className="px-4 py-2 bg-blue-100 border border-blue-300 rounded text-sm text-blue-800">입력 데이터</div>
+        <div className="px-4 py-2 bg-blue-100 border border-blue-300 rounded text-sm text-blue-800">명시적 규칙</div>
+      </div>
+      <div className="text-gray-400">↓ (컴퓨터 연산) ↓</div>
+      <div className="px-6 py-3 bg-gray-800 text-white font-bold rounded-lg w-full text-center">결과 (Output) 도출</div>
+    </div>
+  </div>
+
+  <div className="flex-1 bg-white border border-blue-300 rounded-xl shadow-md overflow-hidden">
+    <div className="bg-blue-50 text-blue-800 font-bold p-3 border-b border-blue-200 text-center">머신러닝 (Machine Learning)</div>
+    <div className="p-5 flex flex-col items-center gap-3">
+      <div className="flex gap-4">
+        <div className="px-4 py-2 bg-green-100 border border-green-300 rounded text-sm text-green-800">입력 데이터</div>
+        <div className="px-4 py-2 bg-red-100 border border-red-300 rounded text-sm text-red-800">정답 (레이블)</div>
+      </div>
+      <div className="text-blue-400 font-bold">↓ (머신러닝 모델 학습) ↓</div>
+      <div className="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg w-full text-center shadow-inner">숨겨진 규칙(패턴) 도출</div>
+    </div>
+  </div>
+</div>
+
+---
+
+## 2. 머신러닝의 4대 학습 패러다임 (퀴즈 대비 핵심)
+
+<div className="break-keep leading-relaxed">
+  학습 데이터에 "정답(Label)"이 포함되어 있는지, 혹은 환경과 상호작용하는지에
+  따라 머신러닝 알고리즘은 크게 분류된다. 특히 최근 딥러닝 트렌드에 맞춰{" "}
+  <strong>자기지도 학습</strong>의 개념이 시험에 자주 출제된다.
+</div>
+
+<div className="overflow-x-auto my-6 border rounded-lg shadow-sm">
+  <table className="w-full text-sm text-left border-collapse">
+    <thead className="bg-gray-800 text-white">
+      <tr>
+        <th className="p-3 border-r">학습 유형</th>
+        <th className="p-3 border-r">특징 및 목표</th>
+        <th className="p-3">대표 알고리즘 및 사례</th>
+      </tr>
+    </thead>
+    <tbody className="bg-white">
+      <tr className="border-b">
+        <td className="p-3 border-r font-bold text-blue-700 bg-blue-50">
+          지도 학습
+          <br />
+          (Supervised)
+        </td>
+        <td className="p-3 border-r text-gray-700">
+          문제(Feature)와 함께 <strong>명시적인 정답(Label)</strong>이 주어진
+          상태에서 학습한다.
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>회귀(Regression):</strong> 연속적인 수치 예측 (집값, 주식)
+          <br />
+          <strong>분류(Classification):</strong> 이산적인 범주 예측 (스팸 분류,
+          암 진단)
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-bold text-green-700 bg-green-50">
+          비지도 학습
+          <br />
+          (Unsupervised)
+        </td>
+        <td className="p-3 border-r text-gray-700">
+          정답 없이 입력 피처만 주어지며, 데이터 공간의{" "}
+          <strong>분포와 숨겨진 인사이트(유사성)</strong>를 스스로 도출한다.
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>군집화(Clustering):</strong> 고객 세분화
+          <br />
+          <strong>이상치 탐지:</strong> 신용카드 부정 결제 적발
+          <br />
+          <strong>차원 축소:</strong> t-SNE 시각화, PCA
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-bold text-purple-700 bg-purple-50">
+          강화 학습
+          <br />
+          (Reinforcement)
+        </td>
+        <td className="p-3 border-r text-gray-700">
+          에이전트가 주어진 환경과 상호작용하며{" "}
+          <strong>누적 보상(Reward)을 최대화</strong>하는 최적의 행동 정책을
+          찾는다.
+        </td>
+        <td className="p-3 text-gray-700">
+          알파고(바둑), 자율주행 자동차, 로봇 제어
+        </td>
+      </tr>
+      <tr>
+        <td className="p-3 border-r font-bold text-red-700 bg-red-50">
+          자기지도 학습
+          <br />
+          (Self-supervised)
+        </td>
+        <td className="p-3 border-r text-gray-700">
+          데이터 자체의 일부분을 가리고(Masking), 모델이{" "}
+          <strong>가려진 부분을 스스로 예측하여 복원(Reconstruction)</strong>
+          하도록 훈련하는 최신 기법이다. (라벨링 비용 절감)
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>[퀴즈 정답]</strong> 이미지 일부분을 랜덤으로 마스킹하고
+          원본을 복원하도록 훈련하는 기법. (예: BERT의 빈칸 채우기)
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 3. 대표 실습 데이터셋 매칭 (퀴즈 3번 대비)
+
+<div className="break-keep leading-relaxed">
+  Scikit-learn(사이킷런)은 머신러닝 알고리즘 테스트를 위해 정제된 표준
+  데이터셋(Toy Datasets)을 제공한다. 목표 변수(Target)의 형태에 따라 회귀용과
+  분류용을 명확히 구분해야 한다.
+</div>
+
+<Tabs items={['분류 분석 (Classification)', '회귀 분석 (Regression)']}>
+<Tabs.Tab>
+<div className="break-keep leading-relaxed mt-4">
+  <ul className="list-disc pl-5 space-y-2">
+    <li><strong>붓꽃 데이터셋 (iris dataset):</strong> 꽃잎과 꽃받침의 길이/너비를 보고 3가지 품종 중 하나로 <strong>분류</strong>한다.</li>
+    <li><strong>유방암 데이터셋 (breast cancer dataset):</strong> 종양의 여러 특성을 바탕으로 악성(Malignant)인지 양성(Benign)인지 <strong>이진 분류</strong>한다.</li>
+    <li><strong>손글씨 숫자 데이터셋 (MNIST / digits):</strong> 8x8 픽셀 이미지를 보고 0~9 중 무슨 숫자인지 <strong>다중 분류</strong>한다.</li>
+  </ul>
+</div>
+<Callout type="error" emoji="🚨">
+<strong>[주의] 당뇨병 데이터셋은 분류가 아닙니다!</strong><br />
+당뇨병 유무(O/X)를 맞추는 것이라 착각하여 분류 모델이라고 생각하기 쉽습니다. 하지만 사이킷런의 당뇨병 데이터셋(<code>diabetes dataset</code>)은 1년 뒤의 <strong>당뇨병 진행 정도를 연속적인 '수치'로 예측</strong>하는 데이터이므로 <strong>회귀(Regression) 분석</strong>에 사용됩니다.
+</Callout>
+</Tabs.Tab>
+
+<Tabs.Tab>
+<div className="break-keep leading-relaxed mt-4">
+  <ul className="list-disc pl-5 space-y-2">
+    <li><strong>당뇨병 데이터셋 (diabetes dataset):</strong> 환자의 나이, 성별, 체질량지수(BMI), 혈압 등 10개의 피처를 통해 질병의 진행 수치를 예측하는 <strong>회귀</strong> 모델용 데이터이다.</li>
+  </ul>
+</div>
+</Tabs.Tab>
+</Tabs>

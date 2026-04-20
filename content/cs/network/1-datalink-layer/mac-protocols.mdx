@@ -1,0 +1,30 @@
+import { Steps } from "nextra/components";
+import CSMASimulator from "@/src/component/visualization/network/CSMASimulator";
+
+# 매체 접근 제어 (MAC Protocols)
+
+공유 매체(Shared Medium)를 여러 노드가 사용할 때 발생하는 충돌을 관리하는 프로토콜입니다.
+
+## 1. CSMA/CD (Collision Detection)
+유선 이더넷에서 사용되는 방식입니다. 전송 중 충돌을 감지하면 즉시 전송을 중단하고 **이진 지수 백오프(Binary Exponential Backoff)** 알고리즘에 따라 랜덤 시간 대기 후 재시도합니다.
+
+<Steps>
+1. 채널 감지 (Carrier Sense)
+2. 전송 시작 및 충돌 모니터링
+3. 충돌 시 잼 신호(Jam Signal) 전송
+4. 백오프 대기 후 재전송
+</Steps>
+
+## 2. CSMA/CA (Collision Avoidance)
+무선 Wi-Fi 환경에서는 충돌 감지가 어렵기 때문에, 충돌을 **회피**하는 전략을 씁니다. **DIFS/SIFS** 대기 시간과 **RTS/CTS** 메시지 교환을 통해 채널을 예약합니다.
+
+### 시각화 학습
+아래 시뮬레이터에서 유선(CD)과 무선(CA)의 충돌 관리 메커니즘 차이를 확인해 보세요.
+
+<CSMASimulator />
+
+---
+
+## 3. 기타 프로토콜
+- **TDMA/FDMA**: 채널을 시간이나 주파수로 나누어 고정 할당합니다.
+- **Token Passing**: 토큰을 가진 노드만 전송 권한을 갖습니다.

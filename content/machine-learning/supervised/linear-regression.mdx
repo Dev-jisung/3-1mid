@@ -1,0 +1,25 @@
+import { Callout } from 'nextra/components'
+
+# 선형 회귀 (Linear Regression)
+
+주어진 데이터에 대해 연속적인 값을 예측하기 위해 특성들의 선형 결합을 사용하는 가장 기초적인 지도 학습 모델입니다.
+
+## 1. 최소제곱법 (Ordinary Least Squares, OLS)
+
+예측 값과 실제 값 사이의 잔차 제곱합을 최소화하는 것이 목표입니다. 
+
+$$
+J(\theta) = \frac{1}{2m} ||X\theta - y||^2
+$$
+
+### 노말 방정식 (Normal Equation)
+비용 함수의 최솟값을 찾는 닫힌 형태의 해는 다음과 같이 유도됩니다.
+
+$$
+\theta = (X^T X)^{-1} X^T y
+$$
+
+<Callout type="info">
+**기하학적 해석: 직교 투영** <br/>
+$X\theta$ 는 행렬 $X$ 의 열 벡터들이 생성하는 부분 공간 내의 점입니다. 노말 방정식은 실제 벡터 $y$ 를 이 부분 공간 위로 가장 짧은 거리로 **직교 투영**시킨 결과를 의미합니다.
+</Callout>

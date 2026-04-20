@@ -1,0 +1,78 @@
+# 🛠️ 데이터 전처리 심화 (결측치, 함수 적용, 병합)
+
+import { Callout } from "nextra/components";
+
+## 1. 결측치 개수 확인: `df.isna().sum()`
+
+데이터프레임의 각 열에 결측치(Null, NaN - 비어있는 값)가 총 몇 개씩 있는지 합산(sum)하여 보여주는 콤보 함수입니다.
+
+```python copy
+import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({
+    'name': ['Alice', 'Bob', 'Charlie'],
+    'age': [25, np.nan, 35] # Bob의 나이는 결측치(NaN)
+})
+
+print(df.isna().sum())
+```
+
+**[실행 결과]**
+| 열 이름 | 결측치 개수 |
+| :--- | :--- |
+| name | 0 |
+| age | 1 |
+
+## 2. 결측치 채우기: `df.fillna()`
+
+결측치가 있는 자리를 특정한 값(예: 0, 평균값 등)으로 일괄 대체하여 채워 넣는 함수입니다.
+
+```python copy
+# 나이 열의 결측치를 평균 나이(30.0)로 대체하고 원본에 바로 적용(inplace=True)
+df['age'].fillna(df['age'].mean(), inplace=True)
+print(df)
+```
+
+**[실행 결과]**
+| | name | age |
+| :--- | :--- | :--- |
+| **0** | Alice | 25.0 |
+| **1** | Bob | **30.0** (대체됨) |
+| **2** | Charlie | 35.0 |
+
+## 3. 커스텀 함수 일괄 적용: `df.apply()`
+
+파이썬의 `for` 반복문을 쓰지 않고도, 내가 직접 만든 조건이나 함수를 해당 열의 모든 데이터에 한 번에 적용해 주는 강력하고 빠른 함수입니다.
+
+```python copy
+# 나이가 30 이상이면 'Senior', 아니면 'Junior'를 반환하는 람다 함수 적용
+df['level'] = df['age'].apply(lambda x: 'Senior' if x >= 30 else 'Junior')
+print(df)
+```
+
+**[실행 결과]**
+| | name | age | level |
+| :--- | :--- | :--- | :--- |
+| **0** | Alice | 25.0 | Junior |
+| **1** | Bob | 30.0 | Senior |
+| **2** | Charlie | 35.0 | Senior |
+
+## 4. 데이터 병합하기: `pd.merge()`
+
+나누어져 있는 두 개의 데이터프레임을 공통된 열(Key)을 기준으로 가로로 연결(JOIN)하는 함수입니다.
+
+```python copy
+df_info = pd.DataFrame({'name': ['Alice', 'Bob'], 'dept': ['HR', 'Dev']})
+df_salary = pd.DataFrame({'name': ['Alice', 'Bob'], 'salary': [5000, 6000]})
+
+# 'name' 열을 기준으로 두 데이터프레임 병합
+merged_df = pd.merge(df_info, df_salary, on='name')
+print(merged_df)
+```
+
+**[실행 결과]**
+| | name | dept | salary |
+| :--- | :--- | :--- | :--- |
+| **0** | Alice | HR | 5000 |
+| **1** | Bob | Dev | 6000 |

@@ -1,0 +1,58 @@
+import SynchronizationVisualizer from '@/src/components/visualization/os/SynchronizationVisualizer'
+
+# Process Synchronization
+
+여러 프로세스나 스레드가 공유 자원에 동시에 접근할 때, 데이터의 일관성(Consistency)이 깨지는 문제를 해결하는 메커니즘을 **동기화(Synchronization)**라고 합니다.
+
+---
+
+## 1. 임계 구역 문제 시각화
+
+동시성 제어가 없는 상태에서 공유 자원에 여러 프로세스가 뛰어들면 어떤 일이 발생하는지 아래 시뮬레이션을 통해 직접 확인하세요. **(Mutex Lock을 껐다 켰다 하며 비교해 보세요)**
+
+<SynchronizationVisualizer />
+
+### 핵심 용어 정리
+- **경쟁 조건 (Race Condition)**: 실행 순서에 따라 결과가 달라지는 비정상적인 상황.
+- **임계 구역 (Critical Section)**: 공유 데이터에 접근하여 수정을 가하는 코드 영역.
+- **상호 배제 (Mutual Exclusion)**: 한 프로세스가 임계 구역에 있으면 다른 프로세스의 진입을 금지함.
+
+---
+
+## 2. 임계 구역 해결을 위한 3대 조건
+
+1. **상호 배제 (Mutual Exclusion)**: 한 번에 하나만!
+2. **진행 (Progress)**: 비어있으면 바로 들어갈 수 있게!
+3. **한정 대기 (Bounded Waiting)**: 무한정 기다리지 않게!
+
+---
+
+## 3. 동기화 해결 기법 (Software & Hardware)
+
+### 소프트웨어적 해결: 피터슨의 알고리즘 (Peterson's Algorithm)
+두 개의 프로세스가 `flag`와 `turn` 변수를 사용하여 상호 배제를 달성하는 방식입니다.
+```c
+// Process P0
+flag[0] = true;
+turn = 1;
+while (flag[1] && turn == 1); // 상대 차례면 대기
+// Critical Section
+flag[0] = false;
+```
+- **문제점**: 바쁜 대기(Busy Waiting)로 인한 CPU 자원 낭비.
+
+### 하드웨어적 해결: TAS (TestAndSet)
+CPU 하드웨어 레벨에서 "값을 확인하고 바꾸는 작업"을 **원자적(Atomic)**으로 수행하는 명령어를 제공합니다. 중간에 인터럽트가 걸리지 않아 동기화 구현이 훨씬 간결해집니다.
+
+---
+
+## 4. 고수준 동기화 도구
+
+전통적인 방식의 복잡함을 해결하기 위해 운영체제와 프로그래밍 언어에서 제공하는 도구입니다.
+
+- **뮤텍스 (Mutex)**: 자물쇠(Lock)를 가진 단 한 명만 입장이 가능한 방식.
+- **세마포어 (Semaphore)**: 가용한 자원의 개수(S)를 두고 신호(Signal)를 주고받는 방식. (S=1이면 바이너리 세마포어 = 뮤텍스 기능)
+- **모니터 (Monitor)**: 세마포어의 복잡한 연산을 캡슐화하여 제공하는 객체 지향적 동기화 도구.
+
+> [!CAUTION]
+> 동기화를 위해 너무 촘촘하게 락을 설정하면, 프로세스들이 서로의 자원을 원하며 영원히 멈춰버리는 **교착 상태(Deadlock)**에 빠질 수 있습니다.

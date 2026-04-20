@@ -1,0 +1,130 @@
+---
+title: 파이썬 - 제어문과 파일 I/O 제어
+description: 조건문과 반복문의 흐름 제어, 그리고 외부 파일을 메모리로 안전하게 적재하기 위한 with open() 문법을 학습합니다.
+---
+
+import { Callout, Steps } from "nextra/components";
+
+<div className="break-keep leading-relaxed">
+  프로그램이 순차적으로 실행되는 흐름을 바꾸는 것을{" "}
+  <strong>제어(Control Flow)</strong>라고 하며, 이를 통해 외부
+  저장장치(HDD/SSD)에 있는 데이터를 읽고 쓰는{" "}
+  <strong>파일 입출력(File I/O)</strong> 과정을 제어할 수 있다.
+</div>
+
+## 1. 파일 입출력의 3가지 모드 (Modes)
+
+<div className="break-keep leading-relaxed">
+  내장 함수인 <code>open('파일명', '모드')</code>를 사용하여 파일 객체를
+  반환받는다. 파일 모드를 명확히 지정하지 않으면 데이터가 덮어씌워지는 대참사가
+  발생할 수 있다.
+</div>
+
+{/* 파일 모드 시각화 테이블 */}
+
+<div className="my-6 border rounded-lg overflow-hidden shadow-sm">
+  <div className="bg-gray-800 text-white p-3 font-bold">File Open Modes</div>
+  <div className="grid grid-cols-3 bg-gray-100 border-b text-sm font-bold text-gray-700">
+    <div className="p-3 border-r">모드(Mode)</div>
+    <div className="p-3 border-r">의미</div>
+    <div className="p-3">동작 및 주의사항</div>
+  </div>
+  <div className="grid grid-cols-3 bg-white border-b">
+    <div className="p-3 border-r font-mono font-bold text-blue-600">
+      'r' (Read)
+    </div>
+    <div className="p-3 border-r">읽기 모드</div>
+    <div className="p-3 text-sm text-gray-600">
+      파일을 읽기만 할 때 사용. (기본값) 파일이 없으면{" "}
+      <strong>FileNotFoundError</strong> 발생.
+    </div>
+  </div>
+  <div className="grid grid-cols-3 bg-white border-b">
+    <div className="p-3 border-r font-mono font-bold text-red-600">
+      'w' (Write)
+    </div>
+    <div className="p-3 border-r">쓰기 모드</div>
+    <div className="p-3 text-sm text-gray-600">
+      파일에 내용을 씀. 해당 파일이 이미 존재할 경우{" "}
+      <strong>기존 내용이 모두 삭제되고 덮어씌워짐.</strong>
+    </div>
+  </div>
+  <div className="grid grid-cols-3 bg-white">
+    <div className="p-3 border-r font-mono font-bold text-green-600">
+      'a' (Append)
+    </div>
+    <div className="p-3 border-r">추가 모드</div>
+    <div className="p-3 text-sm text-gray-600">
+      파일의 <strong>마지막 부분에 새로운 내용을 추가</strong>함. 기존 데이터
+      보존.
+    </div>
+  </div>
+</div>
+
+## 2. 실습 코드 분석: File I/O 함수들
+
+<div className="break-keep leading-relaxed">
+  파일을 읽어올 때 파이썬은 용도에 맞게 3가지 메서드를 제공한다. 머신러닝 데이터
+  전처리 시, 용량이 매우 큰 CSV 파일을 다룰 때 이들의 차이를 아는 것이 메모리
+  터짐(OOM) 현상을 방지하는 핵심이다.
+</div>
+
+<Steps>
+### `f.read()`
+<div className="break-keep leading-relaxed">
+  파일의 <strong>전체 내용</strong>을 하나의 거대한 문자열(String)로 통째로 읽어온다. 파일이 10GB라면 RAM도 10GB를 차지하므로 빅데이터 처리 시에는 절대 지양해야 한다.
+</div>
+
+### `f.readline()`
+
+<div className="break-keep leading-relaxed">
+  파일의 데이터를 <strong>한 줄(1 Line)씩</strong>만 읽어온다. (줄바꿈 문자{" "}
+  <code>\n</code> 포함) <code>while</code> 문과 결합하여 한 줄씩 처리하므로
+  메모리를 거의 쓰지 않는다.
+</div>
+
+### `f.readlines()`
+
+<div className="break-keep leading-relaxed">
+  파일의 모든 줄을 읽어 각각의 줄을 <strong>요소로 갖는 리스트(List)</strong> 형태로 반환한다. <br/>
+  결과: <code>['first line\n', 'second line\n']</code>
+</div>
+</Steps>
+
+---
+
+## 3. 안전한 자원 관리를 위한 `with` 문
+
+<div className="break-keep leading-relaxed">
+  강의 실습 코드(<code>1-1. 파이썬프로그래밍기초.ipynb</code>)를 보면 파일을
+  작성할 때 다음과 같은 문법을 사용한다.
+</div>
+
+```python filename="file_io.py" {1}
+with open('sample.txt', 'w') as f:
+    f.write("Now is better than never.")
+# 이 줄로 넘어오는 순간 f.close()가 자동으로 실행됨!
+```
+
+<Callout type="info" emoji="💡">
+  <strong>
+    [OS 관점의 딥다이브] 왜 꼭 파일을 닫아줘야 할까요? <code>close()</code>
+  </strong>
+  <br />
+  <code>open()</code> 함수는 파이썬이 마음대로 파일을 여는 것이 아니라,{" "}
+  <strong>
+    운영체제(OS)에게 "파일 좀 쓰게 해줘"라고 시스템 콜(System Call)을 요청하여
+    '파일 디스크립터(File Descriptor)'라는 자원을 빌려오는 것
+  </strong>
+  입니다.
+  <br />
+  OS가 동시에 열어둘 수 있는 파일의 개수는 제한되어 있습니다. 만약 에러가
+  발생해서 <code>f.close()</code> 코드가 실행되지 못하고 프로그램이 종료되면,
+  OS는 해당 파일이 아직 사용 중인 줄 알고 락(Lock)을 걸어둡니다. (메모리 누수
+  발생) <br />
+  따라서 에러가 나든 안 나든, 블록을 벗어나면 무조건 자원을 반납(close)해 주는{" "}
+  <strong>
+    <code>with</code> 구문(Context Manager)
+  </strong>
+  을 사용하는 것이 현대 파이썬 코딩의 표준입니다.
+</Callout>

@@ -1,0 +1,9 @@
+{
+  "udp-protocol": "UDP 프로토콜",
+  "tcp-header": "TCP 헤더 및 소켓",
+  "connection-management": "연결 수립 및 종료",
+  "flow-control": "흐름 제어",
+  "congestion-control": "혼잡 제어",
+  "performance-quic": "성능 및 QUIC",
+  "interview-points": "핵심 정리 및 면접"
+}

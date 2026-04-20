@@ -1,0 +1,30 @@
+import { Callout } from "nextra/components";
+
+# 전송 계층 면접 핵심 가이드
+
+L4와 관련된 주요 면접 질문과 기술적 핵심 포인트를 정리합니다.
+
+<Callout type="info">
+**Q: TCP 3-Way Handshake가 2-Way가 아닌 이유는?**
+A: 2-Way만으로는 서버 입장에서 클라이언트의 수신 능력을 검증할 수 없습니다. 또한 지연된 과거의 연결 요청 패킷을 새 요청으로 오인하여 서버 자원이 낭비되는 상황을 방지하기 위해 3번의 확인 절차가 필요합니다.
+</Callout>
+
+<Callout type="info">
+**Q: TCP와 UDP의 가장 큰 차이는?**
+A: TCP는 연결 지향이며 신뢰성, 순서, 흐름/혼잡 제어를 보장하지만 무겁습니다. UDP는 비연결형이며 신뢰성을 보장하지 않지만 오버헤드가 적고 매우 빠릅니다.
+</Callout>
+
+<Callout type="info">
+**Q: Slow Start의 의미는 무엇인가요?**
+A: '느리게 시작한다'는 것은 초기 전송량(1 MSS)이 작다는 의미입니다. 하지만 실제 동작은 매 RTT마다 전송량을 2배씩 늘리는 **지수적 증가**를 수행하므로 매우 빠르게 네트워크 용량을 찾아갑니다.
+</Callout>
+
+---
+
+## 핵심 체크리스트
+- [ ] 3-Way 및 4-Way 핸드셰이크 과정
+- [ ] TIME_WAIT 상태가 필요한 두 가지 이유
+- [ ] 슬라이딩 윈도우 기반 흐름 제어 원리
+- [ ] 혼잡 제어 4단계 (Slow Start, Avoidance, Fast Retransmit, Recovery)
+- [ ] TCP vs UDP의 소켓 식별 방식 차이
+- [ ] QUIC이 해결하고자 하는 TCP의 고질적 문제 (HOLB 등)

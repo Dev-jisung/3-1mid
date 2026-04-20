@@ -1,0 +1,132 @@
+---
+title: 운영체제의 발전 흐름
+asIndexPage: true
+---
+
+import { Callout, Cards, Steps } from "nextra/components";
+
+# ⏳ 운영체제의 발전: CPU 100% 활용을 위한 투쟁의 역사
+
+초기 컴퓨터 시대부터 현대에 이르기까지, 운영체제(OS)가 발전해 온 역사는 단 하나의 명제로 요약할 수 있습니다. 바로 **"어떻게 하면 엄청나게 비싼 CPU를 1초도 쉬지 않게(Idle Time 최소화) 굴릴 것인가?"** 입니다.
+
+<Callout type="info" emoji="💡">
+  **아키텍처적 통찰: 병목 현상(Bottleneck)의 극복** 컴퓨터 역사상 CPU(연산
+  장치)는 항상 가장 빠르고 비싼 장치였고, I/O(입출력 장치)는 항상 느렸습니다.
+  운영체제의 역사는 이 둘 사이의 압도적인 속도 차이로 인해 발생하는 'CPU의 대기
+  시간'을 소프트웨어 및 하드웨어적 기법으로 줄여나간 눈물겨운 엔지니어링의
+  과정입니다.
+</Callout>
+
+---
+
+## 시대별 운영체제 발전 타임라인
+
+운영체제가 없던 척박한 시대부터, 수많은 프로그램이 동시에 돌아가는 현대의 시분할 시스템까지 어떻게 발전해 왔는지 단계별로 살펴보겠습니다.
+
+<Steps>
+
+### 1. 1940년대: 운영체제의 부재 (No OS)
+
+이 시기의 컴퓨터(예: ENIAC)에는 운영체제라는 개념 자체가 존재하지 않았습니다. **"개발자 본인이 곧 운영체제"** 역할을 해야만 했던 시대입니다.
+
+<div className="p-5 border-l-4 border-zinc-500 bg-zinc-50/50 dark:bg-zinc-900/20 rounded-r-lg shadow-sm my-4 break-keep leading-relaxed">
+  <h4 className="font-bold text-zinc-700 dark:text-zinc-400 mb-2">
+    원시적인 작업 환경
+  </h4>
+  <ul className="space-y-1 text-sm text-foreground list-disc list-inside">
+    <li>
+      <strong>직접 코딩:</strong> 어셈블리어나 고급 언어가 없었으므로, 0과 1로
+      이루어진 기계어(Machine Language)를 직접 작성해야 했습니다.
+    </li>
+    <li>
+      <strong>물리적 입력:</strong> 하드디스크나 키보드가 없었기 때문에, 구멍이
+      뚫린 천공 카드(Punch Card)나 종이 테이프를 물리적으로 밀어 넣어 코드를
+      입력했습니다.
+    </li>
+    <li>
+      <strong>수동 감시:</strong> 콘솔(Front panel switch)의 불빛을 보며
+      프로그램이 제대로 돌고 있는지 사람이 밤새워 감시해야 했습니다.
+    </li>
+  </ul>
+</div>
+
+**🚨 치명적 문제:** 컴퓨터를 켜고, 카드를 넣고, 결과를 빼는 모든 준비 과정(Setup Time) 동안 비싼 CPU는 아무것도 하지 못하고 완전히 멈춰(Idle) 있었습니다.
+
+### 2. 1950년대: 단순 일괄 처리 시스템 (Batch Processing)
+
+CPU가 노는 시간을 줄이기 위해, **"비슷한 성격의 작업들을 한데 모아서 한 번에 처리하자"**는 아이디어가 등장합니다. 공장의 컨베이어 벨트(일괄 처리)와 같은 개념입니다.
+
+<div className="p-5 border-l-4 border-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-r-lg shadow-sm my-4 break-keep leading-relaxed">
+  <h4 className="font-bold text-blue-700 dark:text-blue-400 mb-2">
+    초보적 OS의 탄생: 상주 모니터(Resident Monitor)
+  </h4>
+  <div className="text-sm text-foreground mb-2">
+    사람이 수동으로 다음 카드를 갈아 끼우는 시간조차 아까웠던 엔지니어들은,{" "}
+    <strong>
+      하나의 작업이 끝나면 자동으로 다음 작업으로 제어권을 넘겨주는 프로그램
+    </strong>
+    을 만들었습니다. 이것이 항상 메모리에 상주한다고 하여 '상주 모니터'라
+    불렸으며, 현대 운영체제의 조상 격이 됩니다.
+  </div>
+  <div className="text-sm text-foreground">
+    이때 컴퓨터에게 "이건 포트란 코드야", "이건 데이터야"라고 알려주기 위해{" "}
+    <strong>작업 제어 카드(Job Control Cards)</strong>라는 메타데이터를 함께
+    끼워 넣기 시작했습니다.
+  </div>
+</div>
+
+**🚨 치명적 문제:** 사람의 개입은 줄었으나, 여전히 카드 리더기(I/O 장치)가 종이를 읽어 들이는 기계적 속도가 CPU의 전기적 연산 속도에 비해 너무나도 느렸습니다.
+
+### 3. I/O 최적화 시대: 오프라인 처리와 SPOOLing
+
+입력 장치가 너무 느리다면, **"입출력 작업과 CPU 연산을 아예 완전히 분리해 버리자"**는 발상의 전환이 일어납니다.
+
+- **오프라인 처리 (Off-line Processing):** 느린 카드 리더기의 데이터를 메인 CPU가 직접 읽지 않고, 별도의 저렴한 컴퓨터가 마그네틱 테이프(Magnetic Tape)에 미리 옮겨 적어 두는 방식입니다. 메인 CPU는 빠른 테이프만 읽어 연산에 집중합니다.
+- **스풀링 (SPOOLing):** 하드디스크가 발명되면서, 디스크 전체를 거대한 '버퍼'로 사용하여 작업들을 미리 산더미처럼 쌓아두는 기술이 등장합니다.
+
+_(💡 상세한 동작 원리는 하단의 'I/O 최적화: 버퍼링과 스풀링' 문서에서 다룹니다.)_
+
+### 4. 1960년대~: 다중 프로그래밍과 시분할 (현대 OS의 기틀)
+
+스풀링 기술 덕분에 하드디스크에 실행 대기 중인 프로그램들이 쌓이게 되었습니다(작업 풀, Job Pool). 그렇다면 **"메모리를 쪼개서 여러 개의 프로그램을 동시에 램(RAM)에 올려두면 어떨까?"**라는 혁신이 시작됩니다.
+
+<div className="p-5 border-l-4 border-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/20 rounded-r-lg shadow-sm my-4 break-keep leading-relaxed">
+  <h4 className="font-bold text-emerald-700 dark:text-emerald-400 mb-2">
+    쓰루풋(Throughput)의 극대화
+  </h4>
+  <ul className="space-y-1 text-sm text-foreground list-disc list-inside">
+    <li>
+      <strong>다중 프로그래밍 (Multiprogramming):</strong> 작업 A가 입력을
+      기다리며 멈추면, CPU가 즉시 작업 B로 이동하여 연산을 수행합니다. CPU의
+      쉬는 시간이 거의 사라졌습니다.
+    </li>
+    <li>
+      <strong>시분할 시스템 (Time-sharing):</strong> 하나의 작업이 CPU를
+      독점하는 것을 막기 위해, 0.01초 단위로 시간을 쪼개어 번갈아 가며
+      실행합니다. 현대 다중 사용자(Multi-user) 환경의 핵심 기반입니다.
+    </li>
+  </ul>
+</div>
+
+_(💡 이 소프트웨어적 아키텍처는 하단의 'CPU 처리 기법' 문서에서 심도 있게 다룹니다.)_
+
+</Steps>
+
+---
+
+## 🔗 세부 주제 탐구
+
+지금까지 살펴본 거대한 흐름을 관통하는 핵심 기술 2가지를 각각의 문서에서 더 깊게 파고들어 보겠습니다.
+
+<Cards mt={6}>
+  <Cards.Card
+    title="[1] I/O 최적화: 버퍼링과 스풀링"
+    href="/cs/os/history/io-optimization"
+    arrow={true}
+  />
+  <Cards.Card
+    title="[2] CPU 처리 기법: 멀티프로그래밍과 시분할"
+    href="/cs/os/process/processing-models"
+    arrow={true}
+  />
+</Cards>

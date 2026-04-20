@@ -1,0 +1,139 @@
+---
+title: 스풀링과 버퍼링 완벽 이해
+---
+
+import { Callout, Tabs, Cards, Steps } from "nextra/components";
+
+# 스풀링(Spooling)과 버퍼링(Buffering)
+
+CPU와 입출력 장치 사이의 압도적인 **속도 차이를 극복**하여 시스템의 효율성(CPU Utilization)을 극대화하는 운영체제의 핵심 기법입니다.
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+  <div className="p-5 border-t-4 border-t-blue-500 border-l border-r border-b rounded-b-xl shadow-sm bg-card break-keep">
+    <div className="text-xs font-bold text-blue-500 mb-1 uppercase tracking-wider">Concept 1</div>
+    <h2 className="text-xl font-bold m-0 mb-2">스풀링 (Spooling)</h2>
+    <div className="inline-block px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded-md text-xs font-semibold mb-3">예약 창고 (Disk)</div>
+    <p className="text-sm text-muted-foreground m-0 leading-relaxed">
+      입출력 데이터를 물리적 장치에 바로 보내지 않고, 대용량의 디스크(HDD/SSD)에 통째로 임시 저장하는 기법.
+    </p>
+  </div>
+
+  <div className="p-5 border-t-4 border-t-amber-500 border-l border-r border-b rounded-b-xl shadow-sm bg-card break-keep">
+    <div className="text-xs font-bold text-amber-500 mb-1 uppercase tracking-wider">Concept 2</div>
+    <h2 className="text-xl font-bold m-0 mb-2">버퍼링 (Buffering)</h2>
+    <div className="inline-block px-2 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded-md text-xs font-semibold mb-3">한입 바구니 (RAM)</div>
+    <p className="text-sm text-muted-foreground m-0 leading-relaxed">
+      데이터를 주고받을 때 속도 차이를 메우기 위해 메모리(RAM)의 일부를 임시 버퍼로 사용하여 실시간 흐름을 부드럽게 하는 기법.
+    </p>
+  </div>
+</div>
+
+## 1. 스풀링의 동작 원리와 필요성
+
+<Callout type="error" emoji="🚨">
+**스풀링이 없다면 발생하는 대참사**
+
+누군가 프린터를 사용 중일 때, 다른 사람은 인쇄 요청조차 할 수 없습니다. 게다가 인쇄를 요청한 컴퓨터는 프린터의 느린 출력 속도에 맞춰 데이터를 보내야 하므로, **출력이 끝날 때까지 CPU가 다른 작업을 하지 못하고 멈춰버립니다.**
+
+</Callout>
+
+### 동작 흐름 (식당 대기 명단 비유)
+
+<Steps>
+  <h3 className="font-bold text-lg">요청 접수</h3>
+  <div className="mt-2 mb-4 break-keep">여러 사용자가 동시에 인쇄를 누릅니다. (손님들이 식당에 몰려옴)</div>
+
+<h3 className="font-bold text-lg">디스크 저장 (Spooling)</h3>
+<div className="mt-2 mb-4 break-keep">
+  출력 데이터를 프린터로 보내는 대신, 크고 넉넉한{" "}
+  <strong className="font-bold text-blue-500">디스크(창고)</strong>에 파일
+  형태로 차곡차곡 쌓아둡니다. (대기 명단에 이름 작성)
+</div>
+
+<h3 className="font-bold text-lg">CPU 해방</h3>
+<div className="mt-2 mb-4 break-keep">
+  데이터를 디스크에 넘긴 CPU는 즉시 다른 작업을 수행하러 떠납니다. (대기 명단
+  작성 후 손님은 자유롭게 주변 구경 가능)
+</div>
+
+  <h3 className="font-bold text-lg">순차적 출력</h3>
+  <div className="mt-2 break-keep">프린터는 디스크에서 대기 중인 작업을 하나씩 가져와 출력합니다.</div>
+</Steps>
+
+## 2. 버퍼링을 통한 실시간 흐름 제어
+
+버퍼링은 동영상 스트리밍이나 키보드 입력처럼 끊임없는 데이터 흐름에서 병목을 방지합니다.
+
+<div className="flex flex-col gap-3 mt-4 break-keep">
+  <div>
+    <strong className="font-bold text-base">🎬 유튜브 버퍼링</strong>
+    <br />
+    인터넷이 느려도 재생이 끊기지 않게 하려고 5~10초 분량의 영상을 미리{" "}
+    <strong className="font-bold text-amber-500">RAM 바구니</strong>에
+    채워둡니다.
+  </div>
+  <div>
+    <strong className="font-bold text-base">
+      ⌨️ 키보드 버퍼 (인터럽트 활용)
+    </strong>
+    <br />
+    CPU가 인간의 느린 타이핑을 기다리지 않도록, 키보드 입력이 버퍼에 쌓이면{" "}
+    <strong className="font-bold">인터럽트(Interrupt)</strong>를 발생시킵니다.
+    <br />
+    이때 <strong className="font-bold">문맥 교환(Context Switching)</strong>이
+    일어나며 CPU가 버퍼의 데이터를 일괄 처리합니다.
+  </div>
+</div>
+
+<Callout emoji="💡">
+  **식당 비유:** 식당에서 볶음밥을 먹을 때, 내 입속으로 들어가는 속도를 일정하게
+  유지하기 위해 큰 접시(디스크)에서 **작은 앞접시(RAM 버퍼)** 로 덜어 놓는
+  과정과 같습니다.
+</Callout>
+
+## 3. 핵심 요약 비교
+
+<div className="overflow-x-auto rounded-xl border border-border shadow-sm my-6 bg-card">
+  <table className="w-full text-sm text-left m-0 break-keep">
+    <thead className="bg-muted/50 text-muted-foreground border-b border-border">
+      <tr>
+        <th className="px-6 py-4 font-semibold whitespace-nowrap">구분</th>
+        <th className="px-6 py-4 font-semibold whitespace-nowrap">
+          🟦 스풀링 (Spooling)
+        </th>
+        <th className="px-6 py-4 font-semibold whitespace-nowrap">
+          🟧 버퍼링 (Buffering)
+        </th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-border">
+      <tr>
+        <td className="px-6 py-4 font-medium">저장 공간</td>
+        <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400">
+          디스크 (Disk)
+        </td>
+        <td className="px-6 py-4 font-bold text-amber-600 dark:text-amber-400">
+          메모리 (RAM)
+        </td>
+      </tr>
+      <tr>
+        <td className="px-6 py-4 font-medium">관리 단위</td>
+        <td className="px-6 py-4">작업(Job) 전체를 통째로</td>
+        <td className="px-6 py-4">블록/문자 단위로 조금씩</td>
+      </tr>
+      <tr>
+        <td className="px-6 py-4 font-medium">주요 목적</td>
+        <td className="px-6 py-4">독점 장치의 공유 (대기열)</td>
+        <td className="px-6 py-4">단일 작업의 속도 차이 극복</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<Callout type="info" emoji="🎯">
+**오늘의 한 줄 요약**
+
+스풀링은 다수의 요청을 예약받기 위한 거대한 **창고(Disk)** 이고,
+버퍼링은 실시간 데이터의 흐름을 돕는 **바구니(RAM)** 이다!
+
+</Callout>

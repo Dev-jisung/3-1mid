@@ -1,0 +1,343 @@
+---
+title: 파이썬 - 넘파이(NumPy) 핵심과 다차원 배열 제어
+description: 머신러닝의 뼈대가 되는 다차원 배열(Ndarray)의 생성 방법, 고급 인덱싱, 브로드캐스팅 연산 및 필수 내장 함수들을 깊이 있게 학습합니다.
+---
+
+import { Callout, Steps, Cards } from "nextra/components";
+import { Tabs } from "nextra/components";
+
+# 파이썬 - 넘파이(NumPy) 핵심과 다차원 배열 제어
+
+---
+
+<div className="break-keep leading-relaxed">
+  데이터 사이언스와 머신러닝을 시작할 때 가장 먼저 만나는 라이브러리가 바로{" "}
+  <strong>넘파이(NumPy: Numerical Python)</strong>이다.
+  <br />이 문서는 파이썬의 기본 리스트를 넘파이 배열로 변환하는 원리부터 시작해,
+  행렬 데이터를 자유자재로 자르고(Slicing) 연산하는{" "}
+  <strong>다차원 배열 제어 기법</strong>을 컴퓨터 구조 관점에서 상세히 분석한다.
+</div>
+
+## 1. 다차원 배열 생성 (Array Creation)
+
+<div className="break-keep leading-relaxed">
+  넘파이의 핵심 자료구조인 <code>ndarray</code>(N-dimensional array)는 단일
+  데이터 타입만 허용하여 메모리를 연속적으로 할당받는 C언어 기반의 배열이다.
+  가장 기본적인 생성 방법은 <code>np.array()</code> 메서드를 사용하는 것이다.
+</div>
+
+### 1.1. `np.array()`의 유연한 입력 처리
+
+<div className="break-keep leading-relaxed">
+  <code>np.array()</code>는 단순한 1차원 리스트뿐만 아니라, 중첩 리스트(2차원
+  이상), 튜플, 심지어 <strong>판다스의 데이터프레임(DataFrame)</strong>까지
+  인자로 받아 넘파이 배열로 변환할 수 있다.
+</div>
+
+```python filename="array_creation.py" {8}
+import numpy as np
+import pandas as pd
+
+# 1. 2차원 리스트를 넘파이 배열로 변환
+matrix_list = [[1, 2, 3], [4, 5, 6]]
+arr_2d = np.array(matrix_list)
+
+# 2. 판다스 데이터프레임을 넘파이 배열로 변환 (머신러닝 실무에서 매우 자주 쓰임)
+df = pd.DataFrame({'A': [1, 2], 'B': [3, 4]})
+arr_from_df = np.array(df)
+# 결과: array([[1, 3], [2, 4]])
+```
+
+### 1.2. 배열 자동 생성 내장 함수 (Group: Creation)
+
+<div className="break-keep leading-relaxed mb-4">
+  초기 가중치(Weight)를 설정하거나 빈 도화지를 만들 때 주로 사용되는 함수들이다.
+</div>
+
+<div className="overflow-x-auto border rounded-lg mb-6">
+  <table className="w-full text-sm text-left">
+    <thead className="bg-gray-800 text-white">
+      <tr>
+        <th className="p-3 border-r border-gray-700">함수</th>
+        <th className="p-3 border-r border-gray-700">설명 및 파라미터</th>
+        <th className="p-3">실행 예시</th>
+      </tr>
+    </thead>
+    <tbody className="bg-white">
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          np.arange()
+        </td>
+        <td className="p-3 border-r">
+          파이썬의 <code>range()</code>와 동일하지만 리스트 대신 배열을 반환.
+          (시작, 끝, 간격)
+        </td>
+        <td className="p-3 font-mono text-gray-600">
+          np.arange(1, 5) &rarr; [1, 2, 3, 4]
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          np.zeros()
+        </td>
+        <td className="p-3 border-r">
+          모든 요소가 <code>0</code>인 배열 생성. 파라미터로 형상(Shape) 튜플을
+          받음.
+        </td>
+        <td className="p-3 font-mono text-gray-600">
+          np.zeros((2, 2)) &rarr; [[0, 0], [0, 0]]
+        </td>
+      </tr>
+      <tr>
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          np.ones()
+        </td>
+        <td className="p-3 border-r">
+          모든 요소가 <code>1</code>인 배열 생성.
+        </td>
+        <td className="p-3 font-mono text-gray-600">np.ones((2, 3))</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 2. 넘파이 배열 인덱싱과 슬라이싱 (Indexing & Slicing)
+
+<div className="break-keep leading-relaxed">
+  파이썬 기본 리스트의 <code>list[0][1]</code> 방식은 느리고 불편하다. 넘파이는
+  콤마(<code>,</code>)를 기준으로 축(Axis)을 구분하여 한 번에 다차원 공간을
+  자르는 문법을 제공한다. 문법 구조는{" "}
+  <strong>
+    <code>[행 슬라이싱, 열 슬라이싱]</code>
+  </strong>
+  이다.
+</div>
+
+{/* HTML/CSS 기반 다차원 인덱싱 시각화 */}
+
+<div className="my-8 p-6 bg-gray-50 rounded-xl border border-gray-200">
+  <div className="text-lg font-bold text-gray-800 mb-4 text-center">배열 추출 시각화 (예제 데이터: 3x3 행렬)</div>
+  <div className="flex flex-col md:flex-row gap-6 items-center justify-center">
+    
+    <div className="flex flex-col items-center">
+      <div className="font-mono font-bold text-blue-700 bg-blue-100 px-3 py-1 rounded mb-2">arr[0, 1]</div>
+      <div className="grid grid-cols-3 gap-1 p-2 bg-white border shadow-sm">
+        <div className="p-3 border bg-gray-50 text-gray-400">0</div>
+        <div className="p-3 border-2 border-blue-500 bg-blue-50 font-bold">1</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">2</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">3</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">4</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">5</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">6</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">7</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">8</div>
+      </div>
+      <div className="text-xs text-gray-500 mt-2">단일 요소 추출<br/>(0행 1열)</div>
+    </div>
+
+    <div className="flex flex-col items-center">
+      <div className="font-mono font-bold text-red-700 bg-red-100 px-3 py-1 rounded mb-2">arr[:, 2]</div>
+      <div className="grid grid-cols-3 gap-1 p-2 bg-white border shadow-sm">
+        <div className="p-3 border bg-gray-50 text-gray-400">0</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">1</div>
+        <div className="p-3 border-2 border-red-500 bg-red-50 font-bold">2</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">3</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">4</div>
+        <div className="p-3 border-2 border-red-500 bg-red-50 font-bold">5</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">6</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">7</div>
+        <div className="p-3 border-2 border-red-500 bg-red-50 font-bold">8</div>
+      </div>
+      <div className="text-xs text-gray-500 mt-2 text-center">행은 모두(:), 열은 2번 인덱스만<br/>결과: <code>[2, 5, 8]</code></div>
+    </div>
+
+    <div className="flex flex-col items-center">
+      <div className="font-mono font-bold text-green-700 bg-green-100 px-3 py-1 rounded mb-2">arr[0:2, 0:2]</div>
+      <div className="grid grid-cols-3 gap-1 p-2 bg-white border shadow-sm">
+        <div className="p-3 border-2 border-green-500 bg-green-50 font-bold">0</div>
+        <div className="p-3 border-2 border-green-500 bg-green-50 font-bold">1</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">2</div>
+        <div className="p-3 border-2 border-green-500 bg-green-50 font-bold">3</div>
+        <div className="p-3 border-2 border-green-500 bg-green-50 font-bold">4</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">5</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">6</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">7</div>
+        <div className="p-3 border bg-gray-50 text-gray-400">8</div>
+      </div>
+      <div className="text-xs text-gray-500 mt-2 text-center">0~1행, 0~1열 교차 영역<br/>(2x2 부분 행렬 반환)</div>
+    </div>
+
+  </div>
+</div>
+
+<Callout type="error" emoji="🚨">
+  <strong>
+    [전공자 & 시험 핵심] 넘파이 슬라이싱은 "복사본"이 아니라 "뷰(View)"를
+    반환합니다.
+  </strong>
+  <br />
+  파이썬 리스트에서 <code>b = a[0:2]</code>를 한 뒤 <code>b</code>를 수정해도{" "}
+  <code>a</code>는 변하지 않습니다. (새로운 객체 복사)
+  <br />
+  하지만 넘파이에서 <code>b = arr[:, 2]</code>를 한 뒤{" "}
+  <strong>
+    <code>b[0] = 99</code>로 값을 바꾸면 원본 <code>arr</code>의 값도 99로
+    변해버립니다!
+  </strong>{" "}
+  넘파이는 대용량 메모리 낭비를 막기 위해, 슬라이싱 시 새로운 메모리를 할당하지
+  않고 원본 배열의 주소(Pointer)만 공유하는 View를 던져주기 때문입니다. 원본
+  보존이 필요하다면 반드시 <code>arr[:, 2].copy()</code>를 사용하세요.
+</Callout>
+
+---
+
+## 3. 배열 연산과 브로드캐스팅 (Broadcasting)
+
+<div className="break-keep leading-relaxed">
+  넘파이는 <code>for</code> 반복문 없이도 배열 전체의 요소를 한 번에 계산하는{" "}
+  <strong>벡터화(Vectorization)</strong> 연산을 지원한다.
+</div>
+
+<Steps>
+### 요소별 연산 (Element-wise Operations)
+<div className="break-keep leading-relaxed">
+  크기가 같은 두 배열끼리 사칙연산(<code>+, -, *, /</code>)을 수행하면, 같은 위치에 있는 요소들끼리 연산된다.
+</div>
+```python
+a = np.array([1, 2, 3])
+b = np.array([4, 5, 6])
+print(a * b) # 결과: [4, 10, 18] (행렬 곱셈이 아님에 주의!)
+```
+
+### 브로드캐스팅 (Broadcasting)
+
+<div className="break-keep leading-relaxed">
+  크기가 <strong>다른</strong> 두 배열 간의 연산을 가능하게 해주는 마법 같은 기능이다. 스칼라 값(단일 숫자)을 배열에 더하거나 곱하면, 그 값이 배열의 모든 요소에 '전파(Broadcast)'되어 연산된다.
+</div>
+```python
+a = np.array([1, 2, 3])
+print(a + 10) # 10이 [10, 10, 10]으로 확장되어 결과는 [11, 12, 13]
+```
+</Steps>
+
+---
+
+## 4. 난수 생성 함수 (Group: Random)
+
+<div className="break-keep leading-relaxed">
+  머신러닝 모델의 초기 가중치를 무작위로 설정하거나, 훈련 데이터를
+  셔플링(Shuffling)할 때 <code>numpy.random</code> 모듈이 필수적으로 사용된다.
+</div>
+
+<div className="overflow-x-auto border rounded-lg mb-4">
+  <table className="w-full text-sm text-left">
+    <thead className="bg-gray-800 text-white">
+      <tr>
+        <th className="p-3 border-r border-gray-700">함수명</th>
+        <th className="p-3">수학적 분포 및 동작 원리</th>
+      </tr>
+    </thead>
+    <tbody className="bg-white">
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          np.random.rand()
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>균등 분포(Uniform Distribution):</strong> 0부터 1 사이의
+          난수를 균등한 확률로 생성한다.
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600">
+          np.random.randn()
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>표준 정규 분포(Standard Normal):</strong> 평균이 0이고
+          표준편차가 1인 가우시안 분포에서 난수를 추출한다. 딥러닝 가중치
+          초기화의 핵심이다.
+        </td>
+      </tr>
+      <tr className="border-b">
+        <td className="p-3 border-r font-mono font-bold text-blue-600 text-lg">
+          np.random.choice()
+        </td>
+        <td className="p-3 text-gray-700">
+          <strong>무작위 샘플링:</strong> 주어진 1차원 배열에서 임의로 데이터를
+          추출한다.
+          <br />
+          <code>choice(a, size=3, replace=False)</code>: 중복을 허용하지
+          않고(비복원 추출) 3개를 뽑음. 머신러닝에서 미니배치(Mini-batch)를 뽑을
+          때 사용.
+        </td>
+      </tr>
+      <tr>
+        <td className="p-3 border-r font-mono font-bold text-red-600 text-lg">
+          np.random.seed()
+        </td>
+        <td className="p-3 text-gray-700">
+          컴퓨터의 난수는 진짜 무작위가 아니라 수식에 의한{" "}
+          <strong>의사 난수(PRNG)</strong>이다. <code>seed(42)</code>처럼
+          시작점(시드)을 고정해두면, 코드를 여러 번 실행해도 항상 똑같은 난수가
+          나와 <strong>실험의 재현성(Reproducibility)</strong>을 보장할 수 있다.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 5. 실무 유용 내장 함수 (Group: Statistics & Shape)
+
+<div className="break-keep leading-relaxed">
+  데이터의 형태를 바꾸거나, 축(axis)을 기준으로 통계를 내는 핵심 함수들을
+  그룹화하여 정리한다.
+</div>
+
+<Tabs items={['형상 제어 (Shape)', '수학/통계 (Math/Stat)']}>
+  <Tabs.Tab>
+  <div className="break-keep leading-relaxed mt-4">
+    <ul>
+      <li><strong><code>reshape(행, 열)</code>:</strong> 데이터 원본은 유지한 채 차원과 형상을 바꾼다. 예: 1차원 배열(길이 6) &rarr; <code>reshape(2, 3)</code>으로 2x3 행렬 변환. (데이터 개수가 딱 맞아야 함)</li>
+      <li><strong><code>flatten()</code>:</strong> 2차원 이상의 다차원 배열을 <strong>1차원 배열로 평탄화</strong>하여 반환한다. (딥러닝 CNN의 Fully Connected Layer 진입 전 필수 작업)</li>
+      <li><strong><code>ravel()</code>:</strong> 2차원 이상의 다차원 배열을 <strong>1차원 배열로 평탄화</strong>하여 반환한다. (flatten()과 동일 단 flatten은 copy이며 ravel은 메모리 참조 즉. view이다)</li>
+    </ul>
+  </div>
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+  <div className="break-keep leading-relaxed mt-4">
+    <ul>
+      <li><strong><code>sum(axis)</code> / <code>mean(axis)</code>:</strong> 축 방향으로 합계와 평균을 구한다. (axis=0은 세로 통계, axis=1은 가로 통계)</li>
+      <li><strong><code>argmax()</code>:</strong> 배열 내에서 가장 큰 값이 위치한 <strong>인덱스(순서 번호)</strong>를 반환한다. (가장 확률이 높은 클래스를 찾을 때 사용)</li>
+      <li><strong><code>cumsum()</code>:</strong> 배열 요소들의 <strong>누적합(Cumulative Sum)</strong>을 구한다. 시계열 데이터의 누적 수익률 등을 계산할 때 유용하다.</li>
+    </ul>
+  </div>
+  </Tabs.Tab>
+</Tabs>
+
+### 🔗 연관된 개념 (See Also)
+
+<div className="break-keep leading-relaxed mt-4">
+  <ul>
+    <li>
+      <a
+        href="/cs/computer-architecture/simd"
+        className="text-blue-500 hover:underline"
+      >
+        컴퓨터 구조: SIMD (Single Instruction Multiple Data)와 넘파이 벡터화의
+        원리
+      </a>
+    </li>
+    <li>
+      <a
+        href="/math/statistics/normal-distribution"
+        className="text-blue-500 hover:underline"
+      >
+        수학: 정규 분포(randn)와 균등 분포(rand)의 차이점
+      </a>
+    </li>
+  </ul>
+</div>

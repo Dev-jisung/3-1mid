@@ -1,0 +1,32 @@
+import { Steps, Callout } from "nextra/components";
+import TCPHandshake from "@/src/component/visualization/network/TCPHandshake";
+
+# TCP 연결 수립 및 종료
+
+TCP는 데이터를 보내기 전 연결을 맺고, 전송이 끝나면 안전하게 끊는 과정이 필수적입니다.
+
+## 1. 3-Way Handshake (연결 수립)
+서로의 존재를 확인하고 시퀀스 번호를 동기화합니다.
+<Steps>
+1. **SYN**: 클라이언트가 ISN(x)을 보냄.
+2. **SYN-ACK**: 서버가 ACK(x+1)와 자신의 ISN(y)을 보냄.
+3. **ACK**: 클라이언트가 ACK(y+1)를 보냄.
+</Steps>
+
+## 2. 4-Way Termination (연결 종료)
+양방향 연결을 각각 독립적으로 닫습니다.
+<Steps>
+1. **FIN**: 클라이언트가 종료 요청.
+2. **ACK**: 서버가 응답 (데이터가 남았을 수 있음).
+3. **FIN**: 서버도 종료 준비 완료 시 요청.
+4. **ACK**: 클라이언트가 최종 확인.
+</Steps>
+
+<Callout type="info">
+  **TIME_WAIT의 중요성**: 마지막 ACK가 유실될 경우를 대비하고, 네트워크에 남은 지연 패킷이 다음 연결에 간섭하지 않도록 일정 시간(2MSL) 대기한 후 완전히 닫습니다.
+</Callout>
+
+### 시각화 학습
+아래 시뮬레이터에서 핸드셰이크 과정을 단계별로 확인해 보세요.
+
+<TCPHandshake />

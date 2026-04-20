@@ -1,0 +1,168 @@
+---
+title: "프로세스 상태 및 전이"
+description: "프로세스의 생명주기를 나타내는 5가지 기본 상태 모델과 상태 전이(State Transition) 메커니즘을 상세히 다룹니다."
+---
+
+import { Callout, Cards, Tabs, Steps } from "nextra/components";
+import {
+  Activity,
+  Clock,
+  PlayCircle,
+  PauseCircle,
+  CheckCircle2,
+  Ticket,
+} from "lucide-react";
+
+## 1. 프로세스의 생명주기 (Process Life Cycle)
+
+프로세스는 단순히 메모리에 머물며 실행만 되는 것이 아니다. 여러 프로세스가 한정된 자원(CPU)을 나누어 쓰기 위해, 운영체제는 각 프로세스에 **상태(State)**를 부여하고 이를 통제한다. 프로세스는 실행되는 동안 끊임없이 상태가 변하며, 이를 **상태 전이(State Transition)**라고 한다.
+
+<div className="flex gap-4 items-center mb-6 break-keep leading-relaxed bg-neutral-100 dark:bg-neutral-800 p-4 rounded-lg">
+  <div className="animate-bounce">
+    <Ticket className="w-8 h-8 text-orange-500" />
+  </div>
+  <div>
+    <strong>[직관적 비유] 놀이공원의 롤러코스터 대기줄</strong>
+    <br />
+    CPU를 '롤러코스터'라고 상상해 보자. 탑승권(메모리)을 끊고 들어온 사람(New)은
+    대기줄(Ready Queue)에 서야 한다. 내 차례가 되어 롤러코스터를 타는
+    것(Running)이 CPU 실행이다. 만약 중간에 화장실(I/O 요청)이 급해지면 잠시
+    줄에서 이탈해 화장실 대기줄(Waiting)로 가야 하고, 다녀오면 다시 원래
+    대기줄(Ready) 맨 뒤에 서야 한다. 탑승이 끝나면 출구(Terminated)로 나간다.
+  </div>
+</div>
+
+---
+
+## 2. 5-State Process Model (5상태 모델)
+
+현대 운영체제에서 프로세스의 상태는 크게 5가지로 정의된다.
+
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-6">
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <Activity className="w-5 h-5" />
+      </div>
+      <strong className="text-base text-neutral-900 dark:text-neutral-100">1. New (생성)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      프로세스가 막 생성 중인 상태. 아직 메모리에 적재되지 않고 OS가 제어 블록(PCB)을 만들고 있는 단계이다.
+    </div>
+  </div>
+
+<div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+  <div className="flex items-center gap-3">
+    <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+      <Clock className="w-5 h-5" />
+    </div>
+    <strong className="text-base text-neutral-900 dark:text-neutral-100">
+      2. Ready (준비)
+    </strong>
+  </div>
+  <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+    프로세스가 메모리에 적재되어 <strong>CPU의 할당을 기다리는 상태</strong>.
+    준비 큐(Ready Queue)에서 대기하며 실행에 필요한 모든 조건을 갖춘 상태이다.
+  </div>
+</div>
+
+<div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+  <div className="flex items-center gap-3">
+    <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+      <PlayCircle className="w-5 h-5" />
+    </div>
+    <strong className="text-base text-neutral-900 dark:text-neutral-100">
+      3. Running (실행)
+    </strong>
+  </div>
+  <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+    CPU를 할당받아 실제 명령어(Instruction)가{" "}
+    <strong>실행되고 있는 상태</strong>. 싱글 코어 CPU에서는 오직 단 1개의
+    프로세스만 Running 상태를 가질 수 있다.
+  </div>
+</div>
+
+<div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+  <div className="flex items-center gap-3">
+    <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+      <PauseCircle className="w-5 h-5" />
+    </div>
+    <strong className="text-base text-neutral-900 dark:text-neutral-100">
+      4. Waiting (대기)
+    </strong>
+  </div>
+  <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+    프로세스가 입출력 완료나 특정 이벤트 발생을 기다리며{" "}
+    <strong>CPU 사용을 스스로 반납한 상태</strong>. 당장 실행할 수 없다.
+  </div>
+</div>
+
+  <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 break-keep leading-relaxed flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-neutral-700 dark:text-neutral-300">
+        <CheckCircle2 className="w-5 h-5" />
+      </div>
+      <strong className="text-base text-neutral-900 dark:text-neutral-100">5. Terminated (종료)</strong>
+    </div>
+    <div className="text-neutral-600 dark:text-neutral-400 text-sm/relaxed">
+      프로세스의 실행이 완료되었거나 강제 종료되어, OS가 해당 프로세스가 사용하던 메모리와 자원을 회수하는 상태.
+    </div>
+  </div>
+</div>
+
+<Callout type="info" emoji="💡">
+  <strong>
+    [현업 및 면접 포인트] Ready와 Waiting의 차이를 명확히 아십니까?
+  </strong>
+  <br />
+  면접에서 굉장히 자주 묻는 질문입니다. <strong>Ready</strong>는 "나는 지금 당장
+  뛸 준비가 완벽히 되었는데, CPU라는 트랙이 비어있지 않아서 못 뛰고 있는
+  상태"입니다. 반면 <strong>Waiting(Blocked)</strong>은 "디스크에서 파일을 다
+  읽어올 때까지 기다려야 해서, 지금 당장 CPU를 줘도 뛸 수 없는 상태"를
+  의미합니다.
+</Callout>
+
+---
+
+## 3. 프로세스 상태 전이도 (State Transition Diagram)
+
+프로세스의 상태는 운영체제의 스케줄러(Scheduler)와 인터럽트(Interrupt)에 의해 수동적으로 변환된다. 아래 다이어그램은 이 전이 과정을 시각화한 것이다.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    New --> Ready : Admitted
+    Ready --> Running : Dispatch
+    Running --> Ready : Interrupt (Timer run-out)
+    Running --> Waiting : I/O or Event Wait
+    Waiting --> Ready : I/O or Event Completion
+    Running --> Terminated : Exit
+```
+
+### 핵심 전이(Transition) 트리거 분석
+
+<Steps>
+### Dispatch (디스패치) : `Ready ➔ Running`
+단기 스케줄러(Short-term Scheduler)가 Ready Queue에 있는 프로세스 중 하나를 선택하여 CPU 제어권을 넘겨주는 과정이다. 이 과정에서 문맥 교환(Context Switch)이 발생한다.
+
+### Interrupt (인터럽트) : `Running ➔ Ready`
+
+프로세스가 자신에게 할당된 제한 시간(Time Quantum)을 모두 소모했을 때, 타이머 인터럽트가 발생하여 강제로 CPU를 뺏고 Ready Queue의 맨 뒤로 쫓아내는 과정이다. 이를 통해 특정 프로세스의 CPU 독점을 막는다. (선점형 스케줄링)
+
+### Block / Wait (대기) : `Running ➔ Waiting`
+
+프로세스 실행 중 키보드 입력 대기, 디스크 파일 읽기, 네트워크 요청 등 **입출력(I/O) 작업**이 필요해지면, 프로세스 스스로 CPU를 반납하고 Waiting Queue로 이동한다. CPU는 가만히 쉬지 않고 즉시 다른 Ready 상태의 프로세스를 Dispatch 한다.
+
+### Wake up (깨어남) : `Waiting ➔ Ready`
+
+요청했던 I/O 작업이 완료되어 장치 컨트롤러가 인터럽트를 발생시키면, OS는 Waiting 상태였던 프로세스를 다시 Ready Queue로 옮겨 다음 CPU 할당을 기다리게 한다. (주의: I/O가 끝났다고 바로 Running이 되는 것이 아님)
+
+</Steps>
+
+---
+
+### 🔗 연관된 개념 (See Also)
+
+- [PCB와 문맥 교환 (Context Switch)](/cs/os/process/pcb-and-context-switch) : 프로세스 상태가 전이될 때 OS가 이전 상태를 어떻게 기억하고 복원하는지 학습합니다.
+- [프로세스 개요 및 메모리 레이아웃](/cs/os/process) : 메모리 구조 관점에서 New와 Terminated가 어떤 의미를 갖는지 복습합니다.
+- **[CPU 스케줄링 알고리즘 - 준비 중]** : 단기 스케줄러가 Ready Queue에서 어떤 프로세스를 Dispatch 할지 결정하는 알고리즘(FCFS, RR, SJF)을 배웁니다.
